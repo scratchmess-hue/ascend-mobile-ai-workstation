@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antigravity.omni/protocol/computer-use-mobile.schema.json",
+  "title": "Gemini Interactions Computer Use Mobile Action Contract",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["type", "environment", "enable_prompt_injection_detection"],
+  "properties": {
+    "type": { "const": "computer_use" },
+    "environment": { "enum": ["mobile", "browser", "desktop"] },
+    "enable_prompt_injection_detection": { "type": "boolean", "default": true },
+    "excluded_predefined_functions": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "NormalizedCoord": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "SafetyDecision": {
+      "type": "object",
+      "required": ["decision", "explanation"],
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": ["allowed", "require_confirmation", "requires_confirmation", "block"]
+        },
+        "explanation": { "type": "string" }
+      }
+    },
+    "MobileActionCall": {
+      "type": "object",
+      "required": ["name", "arguments"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": {
+          "type": "string",
+          "enum": [
+            "open_app",
+            "click",
+            "list_apps",
+            "wait",
+            "go_back",
+            "type",
+            "drag_and_drop",
+            "long_press",
+            "press_key",
+            "take_screenshot"
+          ]
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "intent": { "type": "string" },
+            "x": { "$ref": "#/$defs/NormalizedCoord" },
+            "y": { "$ref": "#/$defs/NormalizedCoord" },
+            "start_x": { "$ref": "#/$defs/NormalizedCoord" },
+            "start_y": { "$ref": "#/$defs/NormalizedCoord" },
+            "end_x": { "$ref": "#/$defs/NormalizedCoord" },
+            "end_y": { "$ref": "#/$defs/NormalizedCoord" },
+            "app_name": { "type": "string" },
+            "text": { "type": "string" },
+            "press_enter": { "type": "boolean" },
+            "seconds": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "key": { "type": "string" },
+            "safety_decision": { "$ref": "#/$defs/SafetyDecision" }
+          }
+        }
+      }
+    },
+    "MobileActionResult": {
+      "type": "object",
+      "required": ["call_id", "status"],
+      "properties": {
+        "call_id": { "type": "string" },
+        "status": { "enum": ["ok", "denied", "error", "halted"] },
+        "safety_acknowledgement": { "type": "boolean" },
+        "screenshot_base64": { "type": "string" },
+        "semantic_tree": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & Keystores (NEVER publish private keys)
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+*.key
+
+# Runtime Databases, Reports & Intermediate Build Artifacts
+*.db
+*.db-wal
+*.db-shm
+data/
+reports/
+android_bridge/.apk_build/
+.android_toolchain/

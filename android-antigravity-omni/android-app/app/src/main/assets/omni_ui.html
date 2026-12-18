@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Android Antigravity Omni</title>
+  <style>
+    :root {
+      --bg: #0B0D12;
+      --glass: rgba(20, 24, 36, 0.86);
+      --glass-hi: rgba(28, 34, 51, 0.94);
+      --hair: rgba(255, 255, 255, 0.12);
+      --text: #F3F6FC;
+      --muted: #98A6BD;
+      --cyan: #00E5FF;
+      --amber: #FFB300;
+      --emerald: #00E676;
+      --violet: #A855F7;
+      --coral: #FF5252;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Roboto, sans-serif; height: 100%; overflow: hidden; }
+    .app { display: flex; flex-direction: column; height: 100%; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 99px; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .halt-btn { border: 1px solid rgba(255,82,82,.65); background: rgba(255,82,82,.18); color: #FF7878; font-weight: 700; font-size: 12px; padding: 7px 14px; border-radius: 999px; }
+    .halt-btn.halted { background: var(--coral); color: #0B0D12; }
+    main { flex: 1; overflow-y: auto; padding: 8px 14px 180px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--glass); border: 1px solid var(--hair); border-radius: 22px; padding: 15px; backdrop-filter: blur(18px); }
+    .glow-cyan { border-color: rgba(0,229,255,.45); box-shadow: 0 0 24px rgba(0,229,255,.08); }
+    .glow-violet { border-color: rgba(168,85,247,.48); box-shadow: 0 0 24px rgba(168,85,247,.10); }
+    .glow-amber { border-color: rgba(255,179,0,.5); box-shadow: 0 0 24px rgba(255,179,0,.09); }
+    .glow-emerald { border-color: rgba(0,230,118,.45); box-shadow: 0 0 24px rgba(0,230,118,.08); }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--hair); background: rgba(255,255,255,.05); color: var(--text); cursor: pointer; }
+    .pill.cyan { color: var(--cyan); border-color: rgba(0,229,255,.5); background: rgba(0,229,255,.12); }
+    .pill.violet { color: var(--violet); border-color: rgba(168,85,247,.5); background: rgba(168,85,247,.14); }
+    .pill.amber { color: var(--amber); border-color: rgba(255,179,0,.5); background: rgba(255,179,0,.14); }
+    .pill.emerald { color: var(--emerald); border-color: rgba(0,230,118,.5); background: rgba(0,230,118,.14); }
+    .pill.coral { color: var(--coral); border-color: rgba(255,82,82,.5); background: rgba(255,82,82,.14); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .diff-add { color: var(--emerald); }
+    .diff-del { color: var(--coral); }
+    .viewport { position: relative; width: 100%; height: 220px; border-radius: 16px; background: radial-gradient(circle at 30% 20%, rgba(168,85,247,.2), #07090D); border: 1px solid rgba(168,85,247,.4); overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; }
+    .marker { position: absolute; width: 26px; height: 26px; border-radius: 99px; border: 2px solid var(--cyan); background: rgba(0,229,255,.25); transform: translate(-50%,-50%); pointer-events: none; transition: all .2s ease; }
+    .dock-wrap { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px 12px; background: linear-gradient(180deg, rgba(11,13,18,0), rgba(11,13,18,.96) 28%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .capsule { width: 100%; background: var(--glass-hi); border: 1px solid rgba(0,229,255,.4); border-radius: 22px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .capsule-row { display: flex; gap: 8px; align-items: center; }
+    input[type="text"], input[type="password"] { flex: 1; background: rgba(11,13,18,.8); color: var(--text); border: 1px solid var(--hair); border-radius: 14px; padding: 10px 12px; font-size: 13px; outline: none; }
+    .tabs { display: flex; gap: 6px; background: var(--glass-hi); border: 1px solid var(--hair); border-radius: 999px; padding: 5px; }
+    .tab { padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .tab.active { background: rgba(0,229,255,.18); color: var(--cyan); }
+    .hidden { display: none !important; }
+    .hold-bar { width: 100%; height: 6px; border-radius: 99px; background: #0B0D12; overflow: hidden; margin-top: 6px; }
+    .hold-fill { height: 100%; width: 0%; background: var(--amber); transition: width .05s linear; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="dot" id="statusDot"></div>
+      <div>
+        <div class="title">Antigravity Omni</div>
+        <div class="sub" id="deviceSubtitle">Initializing Android Engine...</div>
+      </div>
+    </div>
+    <button class="halt-btn" id="haltBtn" onclick="toggleHalt()">HALT</button>
+  </header>
+
+  <main>
+    <!-- TAB 1: ORBIT MISSION CONTROL -->
+    <section id="tab-orbit">
+      <div class="card glow-cyan" id="mcpStatusCard">
+        <div class="row between">
+          <strong style="color:var(--cyan);font-size:13px;">Workstation Phone-MCP (:8788)</strong>
+          <span class="pill amber" id="mcpStatusPill">Starting...</span>
+        </div>
+        <div class="sub" id="mcpDetailText" style="margin:6px 0;">Connecting local Android automation bridge...</div>
+        <div class="row">
+          <span class="pill cyan" onclick="copyMcpToken()">Copy Bearer Token</span>
+          <span class="pill" id="orbitA11yBtn" onclick="openPerm('accessibility')">Enable Accessibility</span>
+          <span class="pill" id="orbitWsBtn" onclick="openAppPkg('com.antigravity.workstation')">Workstation</span>
+          <span class="pill violet" onclick="testInstalledApps()">Test Installed Apps</span>
+        </div>
+      </div>
+
+      <div class="card glow-emerald" id="workstationLinkCard">
+        <div class="row between">
+          <strong style="color:var(--emerald);font-size:13px;">Antigravity Workstation &amp; Stations</strong>
+          <span class="pill" id="wsBridgePill">Checking...</span>
+        </div>
+        <div class="sub" id="wsBridgeDetail" style="margin:6px 0;">Probing local PTY/Desktop bridge (127.0.0.1:8796)...</div>
+        <div class="row">
+          <span class="pill emerald" onclick="openAppPkg('com.antigravity.workstation')">Open Workstation App</span>
+          <span class="pill cyan" onclick="openAppPkg('com.vscodroid')">Open VSCodroid</span>
+          <span class="pill" id="orbitRfBtn" onclick="requestRfPerms()">Grant RF Radio</span>
+          <span class="pill cyan" onclick="testRfSnapshot()">RF Snapshot</span>
+          <span class="pill" id="orbitRawCapBtn" onclick="toggleRawCap()">RawCap Tunnel OFF</span>
+          <span class="pill cyan" onclick="testAllSensors()">All Sensors</span>
+          <span class="pill violet" onclick="runNativeSelfTest()">Security Engine Audit</span>
+        </div>
+      </div>
+
+      <div id="pendingApprovalsBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div class="card glow-amber hidden" id="safetyGateCard">
+        <div class="row between">
+          <strong style="color:var(--amber);font-size:13px;">Safety Gate • Gemini safety_decision</strong>
+          <span class="pill amber">TIER_2_EXTERNAL</span>
+        </div>
+        <div style="font-size:13px;margin:6px 0;" id="gateIntent">Send compiled APK verification link to Sam via WhatsApp RemoteInput</div>
+        <button class="pill amber" style="width:100%;justify-content:center;padding:10px;"
+                onpointerdown="startHold()" onpointerup="cancelHold()" onpointerleave="cancelHold()">
+          <span id="holdLabel">Hold 0.8s to Confirm Action</span>
+        </button>
+        <div class="hold-bar"><div class="hold-fill" id="holdFill"></div></div>
+      </div>
+
+      <div id="missionList" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </section>
+
+    <!-- TAB 2: ARTIFACTS REVIEW INBOX -->
+    <section id="tab-artifacts" class="hidden">
+      <div id="artifactList" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </section>
+
+    <!-- TAB 3: LIVE GHOST VIEWPORT, PULSE & SECURITY VAULT -->
+    <section id="tab-live" class="hidden">
+      <div class="card glow-violet">
+        <div class="row between" style="margin-bottom:8px;">
+          <strong style="color:var(--violet);font-size:14px;">Ghost Virtual Display #2</strong>
+          <span class="pill violet" id="controlModeBtn" onclick="toggleManualControl()">Watching Agent</span>
+        </div>
+        <div class="viewport" id="ghostViewport" onclick="tapViewport(event)">
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">1080×2400 @ 420dpi • ImageReader Stream</div>
+            <div class="sub" id="viewportCoordInfo">Tap anywhere on viewport to test 0..1000 -> physical pixel CoordinateDenormalizer</div>
+          </div>
+          <div class="marker" id="tapMarker" style="left:50%;top:50%;"></div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <span class="pill emerald" onclick="togglePulse()">Pulse Logcat Drawer</span>
+          <span class="pill cyan" onclick="runNativeSelfTest()">Run Native Kotlin Engine Self-Test</span>
+        </div>
+      </div>
+
+      <div class="card glow-emerald hidden" id="pulseDrawer">
+        <strong style="color:var(--emerald);font-size:13px;">Pulse Terminal & Native Kotlin Telemetry</strong>
+        <div class="mono" id="pulseLog" style="margin-top:8px;color:var(--muted);">Ready.</div>
+      </div>
+
+      <div class="card glow-cyan">
+        <strong style="color:var(--cyan);font-size:14px;">Phone-MCP Bridge & OS Permissions</strong>
+        <div class="sub" style="margin:4px 0 8px;">Run <span class="mono">phone-ctl token set &lt;TOKEN&gt;</span> in VSCodroid once to pair.</div>
+        <div class="mono" id="mcpTokenPreview" style="padding:8px;border-radius:10px;background:rgba(11,13,18,.8);border:1px solid var(--hair);margin-bottom:8px;">Token: loading...</div>
+        <div class="row" style="margin-bottom:10px;">
+          <span class="pill cyan" onclick="copyMcpToken()">Copy Token</span>
+          <span class="pill violet" onclick="rotateMcpToken()">Rotate</span>
+          <span class="pill emerald" onclick="toggleMcpServer(true)">Start :8788</span>
+          <span class="pill coral" onclick="toggleMcpServer(false)">Stop</span>
+        </div>
+        <div class="row" style="margin:10px 0;">
+          <input type="password" id="apiKeyInput" placeholder="GEMINI_API_KEY (AES-256-GCM Keystore)" />
+          <span class="pill cyan" onclick="saveKey()">Save Key</span>
+        </div>
+        <div class="row">
+          <span class="pill" id="permA11y" onclick="openPerm('accessibility')">Accessibility</span>
+          <span class="pill" id="permNotif" onclick="openPerm('notifications')">Notifications</span>
+          <span class="pill" id="permBattery" onclick="openPerm('battery')">Battery Unrestricted</span>
+          <span class="pill" id="permShizuku" onclick="requestShizuku()">Shizuku</span>
+          <span class="pill" id="permOverlay" onclick="openPerm('overlay')">HUD Overlay</span>
+          <span class="pill" id="permRfRadio" onclick="requestRfPerms()">RF Location+Phone+Wi-Fi</span>
+          <span class="pill" onclick="testRfSnapshot()">Test RF Scan</span>
+          <span class="pill" id="permRawCapBtn" onclick="toggleRawCap()">RawCap 5G/4G Tunnel</span>
+          <span class="pill cyan" onclick="testAllSensors()">Test Sensors</span>
+          <span class="pill" onclick="openPerm('wireless_adb')">Wireless ADB</span>
+          <span class="pill" onclick="openPerm('assistant')">Assistant</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="dock-wrap">
+    <div class="capsule">
+      <div class="row between">
+        <div class="row">
+          <span class="pill cyan" onclick="insertChip('@app ')">@app</span>
+          <span class="pill cyan" onclick="insertChip('@repo ')">@repo</span>
+          <span class="pill cyan" onclick="insertChip('/workflow ')">/workflow</span>
+        </div>
+        <span class="pill violet" id="modelBadge" onclick="cycleModel()">gemini-4-hydrogen</span>
+      </div>
+      <div class="capsule-row">
+        <input type="text" id="promptInput" placeholder="Command agents, fix code, or automate any app..." />
+        <span class="pill cyan" style="padding:10px 14px;" onclick="launchPrompt()">Run</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="btn-orbit" onclick="switchTab('orbit')">Orbit</div>
+      <div class="tab" id="btn-artifacts" onclick="switchTab('artifacts')">Artifacts (2)</div>
+      <div class="tab" id="btn-live" onclick="switchTab('live')">Live & Vault</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const callbacks = new Map();
+let cbSeq = 0;
+window.__omniResolve = (id, payloadStr) => {
+  const fn = callbacks.get(id);
+  if (fn) { callbacks.delete(id); fn(JSON.parse(payloadStr)); }
+};
+function callNative(action, args = {}) {
+  return new Promise((resolve) => {
+    const id = 'cb_' + (++cbSeq);
+    callbacks.set(id, resolve);
+    if (window.OmniNative) window.OmniNative.invoke(id, action, JSON.stringify(args));
+    else resolve({ ok: false, error: 'Bridge unavailable' });
+  });
+}
+
+const models = ['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-3.5-flash-lite'];
+let modelIdx = 0;
+let halted = false;
+let manualControl = false;
+
+const missions = [];
+const artifacts = [];
+
+function renderMissions() {
+  document.getElementById('missionList').innerHTML = missions.map(m => `
+    <div class="card ${m.glow}">
+      <div class="row between">
+        <strong style="font-size:14px;">${m.title}</strong>
+        <span class="pill violet">${m.surface}</span>
+      </div>
+      <div class="sub" style="margin:6px 0;">Intent: ${m.intent}</div>
+      <div class="row">
+        <span class="pill cyan">${m.kind}</span>
+        <span class="pill emerald">Checkpoint Ready</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderArtifacts() {
+  const pending = artifacts.filter(a => a.status === 'PENDING_REVIEW').length;
+  document.getElementById('btn-artifacts').textContent = `Artifacts (${pending})`;
+  document.getElementById('artifactList').innerHTML = artifacts.map(a => `
+    <div class="card ${a.status === 'APPROVED' ? 'glow-emerald' : 'glow-amber'}">
+      <div class="row between">
+        <span class="pill cyan">${a.type}</span>
+        <span class="pill ${a.status === 'APPROVED' ? 'emerald' : 'amber'}">${a.status}</span>
+      </div>
+      <strong style="display:block;margin:8px 0 4px;font-size:14px;">${a.title}</strong>
+      <div class="mono" style="margin-bottom:10px;">${a.diff.split('\n').map(l => l.startsWith('+') ? `<span class="diff-add">${l}</span>` : l.startsWith('-') ? `<span class="diff-del">${l}</span>` : l).join('\n')}</div>
+      <div class="row">
+        <span class="pill emerald" onclick="reviewArt('${a.id}','APPROVED')">Approve</span>
+        <span class="pill amber" onclick="reviewArt('${a.id}','REVISION_REQUESTED')">Request Revision</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function reviewArt(id, status) {
+  const a = artifacts.find(x => x.id === id);
+  if (a) a.status = status;
+  renderArtifacts();
+}
+
+function switchTab(name) {
+  ['orbit', 'artifacts', 'live'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    document.getElementById('btn-' + t).classList.toggle('active', t === name);
+  });
+}
+function insertChip(c) { const el = document.getElementById('promptInput'); el.value += c; el.focus(); }
+function cycleModel() { modelIdx = (modelIdx + 1) % models.length; document.getElementById('modelBadge').textContent = models[modelIdx]; }
+function toggleManualControl() {
+  manualControl = !manualControl;
+  const el = document.getElementById('controlModeBtn');
+  el.textContent = manualControl ? 'Manual Control ON' : 'Watching Agent';
+  el.className = manualControl ? 'pill amber' : 'pill violet';
+}
+function togglePulse() { document.getElementById('pulseDrawer').classList.toggle('hidden'); }
+
+let holdTimer = null, holdStart = 0;
+function startHold() {
+  holdStart = Date.now();
+  holdTimer = setInterval(() => {
+    const pct = Math.min(100, ((Date.now() - holdStart) / 800) * 100);
+    document.getElementById('holdFill').style.width = pct + '%';
+    if (pct >= 100) {
+      clearInterval(holdTimer); holdTimer = null;
+      document.getElementById('holdLabel').textContent = 'Authorized (safety_acknowledgement=true)';
+      setTimeout(() => document.getElementById('safetyGateCard').classList.add('hidden'), 600);
+    }
+  }, 30);
+}
+function cancelHold() { if (holdTimer) { clearInterval(holdTimer); holdTimer = null; document.getElementById('holdFill').style.width = '0%'; } }
+
+async function toggleHalt() {
+  const res = await callNative(halted ? 'reset_halt' : 'trigger_halt');
+  halted = !!res.halted;
+  const btn = document.getElementById('haltBtn');
+  btn.textContent = halted ? 'HALTED • RESET' : 'HALT';
+  btn.classList.toggle('halted', halted);
+  document.getElementById('statusDot').style.background = halted ? 'var(--coral)' : 'var(--cyan)';
+}
+
+async function tapViewport(ev) {
+  const rect = ev.currentTarget.getBoundingClientRect();
+  const rx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+  const ry = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+  const nx = Math.round(rx * 1000), ny = Math.round(ry * 1000);
+  const marker = document.getElementById('tapMarker');
+  marker.style.left = (rx * 100) + '%';
+  marker.style.top = (ry * 100) + '%';
+  const res = await callNative('denormalize_coord', { x: nx, y: ny, width: 1080, height: 2400 });
+  document.getElementById('viewportCoordInfo').textContent = `Normalized (${nx}, ${ny}) -> Exact Pixel (${res.pixelX}, ${res.pixelY})`;
+}
+
+async function runNativeSelfTest() {
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  const risk = await callNative('classify_risk', { actionName: 'click', intent: 'Tap Pay Now', packageName: 'com.chase.sig.android', geminiRequireConfirm: true });
+  const pii = await callNative('redact_pii', { text: 'Key EXAMPLE_API_KEY_PLACEHOLDER_0000PQRSTUV OTP code is 482910' });
+  document.getElementById('pulseLog').textContent =
+    `[ActionRiskClassifier] tier=${risk.tier} gate=${risk.gate} sensitiveBlocked=${risk.sensitiveBlocked}\n` +
+    `[PiiSecretRedactor] matches=${pii.matchCount} -> ${pii.redactedText}`;
+}
+
+async function saveKey() {
+  const key = document.getElementById('apiKeyInput').value;
+  const res = await callNative('save_api_key', { key });
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = res.ok ? 'Key encrypted inside Android Keystore (AES-256-GCM).' : ('Error: ' + res.error);
+  refreshStatus();
+}
+
+function openPerm(target) { callNative('open_settings', { target }); }
+
+async function openAppPkg(pkg) {
+  const res = await callNative('open_app', { package: pkg });
+  if (!res.ok) {
+    document.getElementById('pulseDrawer').classList.remove('hidden');
+    document.getElementById('pulseLog').textContent = res.error || ('Failed opening ' + pkg);
+    switchTab('live');
+  }
+}
+
+async function copyMcpToken() {
+  const res = await callNative('copy_mcp_token');
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = res.ok
+    ? `Copied Bearer Token to clipboard!\nIn VSCodroid run:\nphone-ctl token set ${res.token}`
+    : ('Error: ' + res.error);
+}
+
+async function rotateMcpToken() {
+  const res = await callNative('rotate_mcp_token');
+  if (res.ok) refreshStatus();
+}
+
+async function toggleMcpServer(on) {
+  await callNative(on ? 'start_phone_mcp' : 'stop_phone_mcp');
+  setTimeout(refreshStatus, 250);
+}
+
+async function requestShizuku() {
+  await callNative('request_shizuku');
+  setTimeout(refreshStatus, 300);
+}
+
+async function requestRfPerms() {
+  const res = await callNative('request_rf_permissions');
+  if (res.alreadyGranted) {
+    await testRfSnapshot();
+  }
+  setTimeout(refreshStatus, 400);
+}
+
+async function testRfSnapshot() {
+  switchTab('live');
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = 'Capturing live Wi-Fi 802.11 IEs + 5G/LTE/WCDMA/GSM cells...';
+  const res = await callNative('rf_snapshot', { triggerScan: true });
+  if (!res.ok) {
+    document.getElementById('pulseLog').textContent = 'Error: ' + res.error;
+    return;
+  }
+  const s = res.snapshot || {};
+  const wifi = s.wifi || {};
+  const conn = wifi.connection || {};
+  const cell = s.cellular || {};
+  const cells = cell.cells || [];
+  const serving = cells.find(c => c.isRegistered) || cells[0] || null;
+  const lines = [
+    `[RF Bridge] SDK ${s.sdkInt} • Location=${!!(s.permissions && s.permissions.locationEnabled)} • FineLoc=${!!(s.permissions && s.permissions.fineLocation)} • Phone=${!!(s.permissions && s.permissions.readPhoneState)}`,
+    `[Wi-Fi] enabled=${wifi.enabled} • link=${conn.ssid || '-'} (${conn.bssid || '-'}) ${conn.rssiDbm || '?'}dBm ch${conn.channel || '?'} • scans=${wifi.scanCount || 0}`,
+    `[Cellular] ${cell.operatorName || '-'} (${cell.operatorMccMnc || '-'}) • ${cell.dataNetworkTypeName || 'UNKNOWN'} • cells=${cell.cellCount || 0}` +
+      (serving ? ` • serving=${serving.rat} pci=${serving.pci ?? serving.psc ?? '-'} dbm=${serving.dbm ?? '-'}` : ''),
+  ];
+  if ((s.warnings || []).length > 0) lines.push('Warnings: ' + s.warnings.join(' | '));
+  document.getElementById('pulseLog').textContent = lines.join('\n');
+}
+
+async function toggleRawCap() {
+  const res = await callNative('toggle_rawcap', {});
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = res.consentPrompted
+    ? 'Grant Android VPN tunnel consent once to start live 5G/4G/Wi-Fi RawCap (.pcap) capture.'
+    : (res.ok ? ('RawCap: ' + (res.message || 'updated')) : ('RawCap Error: ' + (res.error || 'failed')));
+  setTimeout(refreshStatus, 400);
+}
+
+async function testAllSensors() {
+  switchTab('live');
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = 'Sampling all device IMU/Env/Battery/Thermal sensors (250ms)...';
+  const res = await callNative('sensor_snapshot', { durationMs: 250 });
+  if (!res.ok) {
+    document.getElementById('pulseLog').textContent = 'Error: ' + res.error;
+    return;
+  }
+  const s = res.snapshot || {};
+  const r = s.readings || {};
+  const b = s.battery || {};
+  const th = s.thermal || {};
+  const keys = Object.keys(r);
+  const sampleLines = keys.slice(0, 8).map(k => {
+    const item = r[k];
+    return `• ${k}: [${(item.values || []).join(', ')}] ${item.unit || ''}`;
+  });
+  document.getElementById('pulseLog').textContent =
+    `[Sensors] Total=${s.sensorCount || 0} • Active=${s.activeSampledCount || 0} • Bat=${b.levelPct ?? '?'}% ${b.temperatureC ?? '?'}°C • Thermal=${th.statusName || '?'}\n` +
+    sampleLines.join('\n');
+}
+
+async function resolveApproval(requestId, approved) {
+  await callNative('resolve_approval', { requestId, approved });
+  refreshStatus();
+}
+
+async function testInstalledApps() {
+  switchTab('live');
+  document.getElementById('pulseDrawer').classList.remove('hidden');
+  document.getElementById('pulseLog').textContent = 'Querying installed Android apps...';
+  const res = await callNative('test_list_apps');
+  if (!res.ok) {
+    document.getElementById('pulseLog').textContent = 'Error: ' + res.error;
+    return;
+  }
+  const lines = (res.apps || []).slice(0, 15).map(a => `• ${a.label} (${a.packageName})`);
+  document.getElementById('pulseLog').textContent = `Found ${res.totalUserApps} user apps:\n` + lines.join('\n');
+}
+
+async function launchPrompt() {
+  const el = document.getElementById('promptInput');
+  const prompt = el.value.trim();
+  if (!prompt) return;
+  el.value = '';
+  const m = { id: 'm-' + Date.now(), title: prompt.slice(0, 48), surface: prompt.includes('@app') ? 'Ghost Display #2' : 'Gemini 4 Runtime', kind: prompt.includes('@app') ? 'DEVICE_TAKEOVER' : 'CODING', intent: 'Running on ' + models[modelIdx] + '...', glow: 'glow-cyan' };
+  missions.unshift(m);
+  renderMissions();
+  switchTab('orbit');
+  const res = await callNative('run_gemini_mission', { prompt, model: models[modelIdx] });
+  m.intent = res.ok ? (res.reply || 'Completed').slice(0, 180) : ('Error: ' + res.error);
+  m.glow = res.ok ? 'glow-emerald' : 'glow-amber';
+  renderMissions();
+}
+
+async function refreshStatus() {
+  const st = await callNative('get_status');
+  if (!st.ok) return;
+  halted = !!st.killSwitchHalted;
+  document.getElementById('deviceSubtitle').textContent = `${st.deviceModel} • API ${st.sdkInt} • Keystore ${st.hasGeminiKey ? 'Armed' : 'Offline Reflex'}`;
+  document.getElementById('permA11y').className = st.accessibilityConnected ? 'pill emerald' : 'pill amber';
+  document.getElementById('permNotif').className = st.notificationsConnected ? 'pill emerald' : 'pill amber';
+  document.getElementById('permBattery').className = st.batteryUnrestricted ? 'pill emerald' : 'pill amber';
+  document.getElementById('permOverlay').className = st.overlayGranted ? 'pill emerald' : 'pill amber';
+  document.getElementById('permShizuku').className = st.shizukuAuthorized ? 'pill emerald' : 'pill';
+  const rfBtn = document.getElementById('permRfRadio');
+  if (rfBtn) {
+    const locOn = !!(st.rfPermissions && st.rfPermissions.locationEnabled);
+    rfBtn.className = st.rfReady ? (locOn ? 'pill emerald' : 'pill amber') : 'pill amber';
+    rfBtn.textContent = st.rfReady ? (locOn ? 'RF Radios ON' : 'RF: Turn On GPS') : 'Grant RF Radios';
+  }
+  const orbitRfBtn = document.getElementById('orbitRfBtn');
+  if (orbitRfBtn) {
+    const locOn = !!(st.rfPermissions && st.rfPermissions.locationEnabled);
+    orbitRfBtn.className = (st.rfReady && locOn) ? 'pill emerald' : 'pill amber';
+    orbitRfBtn.textContent = (st.rfReady && locOn) ? 'RF Bridge ON' : 'Grant RF Radio';
+  }
+  const rc = st.rawCap || {};
+  const rcOn = !!rc.running;
+  const rcPkts = rc.packetCount || 0;
+  const orbitRc = document.getElementById('orbitRawCapBtn');
+  if (orbitRc) {
+    orbitRc.className = rcOn ? 'pill emerald' : 'pill cyan';
+    orbitRc.textContent = rcOn ? `RawCap ON (${rcPkts} pkts)` : `RawCap Tunnel OFF${rcPkts ? ` (${rcPkts})` : ''}`;
+  }
+  const permRc = document.getElementById('permRawCapBtn');
+  if (permRc) {
+    permRc.className = rcOn ? 'pill emerald' : 'pill cyan';
+    permRc.textContent = rcOn ? `RawCap ACTIVE (${rcPkts} pkts)` : 'RawCap 5G/4G Tunnel';
+  }
+
+  const mcpPill = document.getElementById('mcpStatusPill');
+  mcpPill.textContent = st.phoneMcpOnline ? `ONLINE :${st.phoneMcpPort}` : 'OFFLINE';
+  mcpPill.className = st.phoneMcpOnline ? 'pill emerald' : 'pill coral';
+
+  document.getElementById('mcpDetailText').textContent =
+    `Backend: ${st.activeBackend} • Calls: ${st.phoneMcpRequests || 0} • Last: ${st.lastToolSummary || 'Idle'}`;
+
+  const orbitA11y = document.getElementById('orbitA11yBtn');
+  orbitA11y.textContent = st.accessibilityConnected ? 'Accessibility ON' : 'Enable Accessibility';
+  orbitA11y.className = st.accessibilityConnected ? 'pill emerald' : 'pill amber';
+
+  const wsPill = document.getElementById('wsBridgePill');
+  wsPill.textContent = st.workstationOnline ? (st.workstationDesktopOnline ? 'WS + Desktop ON' : 'Bridge :8796 ON') : 'Bridge Offline';
+  wsPill.className = st.workstationOnline ? 'pill emerald' : 'pill amber';
+  document.getElementById('wsBridgeDetail').textContent = st.workstationOnline
+    ? `Workstation Bridge (:8796) online • Desktop (:8792): ${st.workstationDesktopOnline ? 'ON' : 'Idle'} • ${st.workstationTmuxCount || 0} tmux session(s)`
+    : 'Start `ws-bridge start` in VSCodroid to connect Terminal, Desktop & Stations.';
+
+  if (st.phoneMcpToken) {
+    document.getElementById('mcpTokenPreview').textContent = `Token: ${st.phoneMcpToken}`;
+  }
+
+  const pendingBox = document.getElementById('pendingApprovalsBox');
+  const pending = st.pendingApprovals || [];
+  pendingBox.innerHTML = pending.map(p => `
+    <div class="card glow-amber">
+      <div class="row between">
+        <strong style="color:var(--amber);font-size:13px;">Approval Needed • ${p.actionName}</strong>
+        <span class="pill amber">${p.tier}</span>
+      </div>
+      <div style="font-size:13px;margin:6px 0;">${p.intent}</div>
+      <div class="row">
+        <span class="pill emerald" onclick="resolveApproval('${p.id}', true)">Approve</span>
+        <span class="pill coral" onclick="resolveApproval('${p.id}', false)">Deny</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+renderMissions();
+renderArtifacts();
+refreshStatus();
+setInterval(refreshStatus, 3000);
+</script>
+</body>
+</html>

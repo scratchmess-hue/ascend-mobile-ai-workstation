@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gemini Packet Studio</title>
+<style>
+  :root {
+    --bg: #080C14;
+    --panel: #0F172A;
+    --card: #1E293B;
+    --border: #334155;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --cyan: #38BDF8;
+    --emerald: #34D399;
+    --amber: #F59E0B;
+    --violet: #A855F7;
+    --rose: #F43F5E;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+  #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  .toolbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 11.5px; white-space: nowrap; cursor: pointer; font-weight: 600; }
+  .btn.active { background: #0284C7; border-color: #38BDF8; color: #fff; }
+  .btn.accent { background: #6D28D9; border-color: #A855F7; }
+  select.btn { padding: 4px 6px; }
+  .stage { position: relative; flex: 1; overflow: hidden; background: radial-gradient(circle at 50% 35%, #0F172A 0%, #080C14 80%); }
+  canvas#topoCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud-pill { position: absolute; top: 8px; left: 8px; background: rgba(15,23,42,0.88); border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px; font-size: 11px; color: #CBD5E1; pointer-events: none; max-width: 72%; }
+  .zoom-pad { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+  .drawer { background: var(--panel); border-top: 1px solid var(--border); display: flex; flex-direction: column; height: 40%; min-height: 185px; max-height: 55%; transition: height 150ms ease; }
+  .drawer.collapsed { height: 34px; min-height: 34px; }
+  .drawer-tabs { display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: #0B1120; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+  .drawer-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { background: transparent; color: var(--muted); border: 0; border-radius: 7px; padding: 5px 9px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .tab-btn.active { background: var(--card); color: var(--cyan); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 8px 10px; font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 10.5px; color: var(--muted); }
+  .field input, .field select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; font-size: 12px; }
+  .cli-out { background: #05080F; border: 1px solid #1E293B; border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 11px; color: #34D399; white-space: pre-wrap; max-height: 135px; overflow-y: auto; margin-bottom: 6px; }
+  .cli-row { display: flex; gap: 6px; align-items: center; }
+  .cli-row input { flex: 1; background: #05080F; color: #F8FAFC; border: 1px solid #334155; border-radius: 7px; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .hop-card { background: var(--card); border-left: 3px solid var(--cyan); border-radius: 7px; padding: 6px 8px; margin-bottom: 6px; font-size: 11px; }
+  .hop-card.fail { border-left-color: var(--rose); }
+  canvas#fresnelCanvas { width: 100%; height: 145px; background: #05080F; border: 1px solid var(--border); border-radius: 8px; display: block; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="toolbar">
+    <select id="labSelect" class="btn">
+      <option value="rf_sight">Lab: RF Lines/Angles/Sight</option>
+      <option value="ospf">Lab: CCNA OSPF Multi-Hop</option>
+      <option value="vlan_stp">Lab: VLANs &amp; STP Guard</option>
+    </select>
+    <button class="btn active" data-tool="select">Move</button>
+    <button class="btn" data-tool="router">+Router</button>
+    <button class="btn" data-tool="switch">+Switch</button>
+    <button class="btn" data-tool="ap">+AP/RF</button>
+    <button class="btn" data-tool="pc">+PC</button>
+    <button class="btn" data-tool="server">+Server</button>
+    <button class="btn" data-tool="link">Link</button>
+    <button class="btn" data-tool="wall">Wall</button>
+    <select id="wallMatSelect" class="btn">
+      <option value="concrete">Concrete (-12.5dB)</option>
+      <option value="brick">Brick (-8.5dB)</option>
+      <option value="glass">Glass (-4.5dB)</option>
+      <option value="drywall">Drywall (-3dB)</option>
+      <option value="metal">Metal (-18.5dB)</option>
+    </select>
+    <button id="lineModeBtn" class="btn">Line: Direct</button>
+    <button id="isoBtn" class="btn">2.5D Tilt</button>
+    <button id="heatBtn" class="btn active">RF Map</button>
+    <button id="sightBtn" class="btn active">Sightlines</button>
+    <button id="exportBtn" class="btn accent">Export .gpts</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="topoCanvas"></canvas>
+    <div id="hudPill" class="hud-pill">Gemini Packet Studio ready</div>
+    <div class="zoom-pad">
+      <button id="zoomInBtn" class="btn">+</button>
+      <button id="zoomOutBtn" class="btn">−</button>
+      <button id="resetViewBtn" class="btn">Fit</button>
+    </div>
+  </div>
+
+  <div id="drawer" class="drawer">
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="inspect">Device &amp; RF Angles</button>
+      <button class="tab-btn" data-tab="cli">Cisco IOS CLI</button>
+      <button class="tab-btn" data-tab="sight">Packet Sight (OSI X-Ray)</button>
+      <button class="tab-btn" data-tab="fresnel">Fresnel &amp; Elevation</button>
+      <div style="flex:1"></div>
+      <button id="collapseDrawerBtn" class="btn">Hide</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </div>
+</div>
+
+<script src="packet_engine.js"></script>
+<script>
+(() => {
+  const E = window.GeminiPacketEngine;
+  const canvas = document.getElementById('topoCanvas');
+  const ctx = canvas.getContext('2d');
+  const hudPill = document.getElementById('hudPill');
+  const drawerBody = document.getElementById('drawerBody');
+
+  let topo = E.getPresetLab('rf_sight');
+  let tool = 'select';
+  let activeTab = 'inspect';
+  let selectedId = topo.devices[1] ? topo.devices[1].id : (topo.devices[0] && topo.devices[0].id);
+  let linkPendingDevId = null;
+  let wallDraftStart = null;
+  let dragTarget = null; // { kind: 'device'|'azimuth'|'pan', dev, startX, startY }
+  let view = { panX: 0, panY: 0, zoom: 1.0 };
+  let packetAnim = null; // { hops, startMs, ok, reason }
+  let cliHistory = {};
+
+  function resizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function screenToWorld(sx, sy) {
+    let wx = (sx - view.panX) / view.zoom;
+    let wy = (sy - view.panY) / view.zoom;
+    if (topo.isometric) {
+      const cx = 340, cy = 260;
+      const dy = (wy - cy) / 0.72;
+      const dx = (wx - cx) - dy * 0.22;
+      wx = cx + dx;
+      wy = cy + dy;
+    }
+    return { x: wx, y: wy };
+  }
+
+  function worldToScreen(wx, wy, zElevPx = 0) {
+    let px = wx, py = wy;
+    if (topo.isometric) {
+      const cx = 340, cy = 260;
+      const dx = wx - cx, dy = wy - cy;
+      px = cx + dx + dy * 0.22;
+      py = cy + dy * 0.72 - zElevPx;
+    }
+    return { x: px * view.zoom + view.panX, y: py * view.zoom + view.panY };
+  }
+
+  function rssiToColor(rssi) {
+    if (rssi >= -55) return 'rgba(16,185,129,0.28)';
+    if (rssi >= -67) return 'rgba(56,189,248,0.24)';
+    if (rssi >= -76) return 'rgba(245,158,11,0.20)';
+    if (rssi >= -85) return 'rgba(244,63,94,0.16)';
+    return 'rgba(15,23,42,0.02)';
+  }
+
+  function drawHeatmap(aps) {
+    if (!topo.showHeatmap || aps.length === 0) return;
+    const step = 28;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    for (let sx = 0; sx < w; sx += step) {
+      for (let sy = 0; sy < h; sy += step) {
+        const pt = screenToWorld(sx + step * 0.5, sy + step * 0.5);
+        let best = -110;
+        for (const ap of aps) {
+          const rf = E.evaluateRfSight(ap, pt.x, pt.y, 1.2, topo.walls, topo.scaleMetersPerPx);
+          if (rf.rssiDbm > best) best = rf.rssiDbm;
+        }
+        ctx.fillStyle = rssiToColor(best);
+        ctx.fillRect(sx, sy, step, step);
+      }
+    }
+  }
+
+  function drawLinkLine(l, pairIndex, pairTotal, stpBlocked) {
+    const a = topo.devices.find((d) => d.id === l.a);
+    const b = topo.devices.find((d) => d.id === l.b);
+    if (!a || !b) return;
+    const pA = worldToScreen(a.x, a.y, a.type === 'router' ? 18 : 6);
+    const pB = worldToScreen(b.x, b.y, b.type === 'router' ? 18 : 6);
+
+    const dx = pB.x - pA.x, dy = pB.y - pA.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const nx = -dy / len, ny = dx / len;
+    const offset = (pairIndex - (pairTotal - 1) / 2) * 12;
+    const ax = pA.x + nx * offset, ay = pA.y + ny * offset;
+    const bx = pB.x + nx * offset, by = pB.y + ny * offset;
+
+    const isBlocked = stpBlocked.has(l.id);
+    const distM = Math.hypot(b.x - a.x, b.y - a.y) * (topo.scaleMetersPerPx || 0.15);
+    const overCat6 = (l.medium || 'Cat6') === 'Cat6' && distM > 100;
+
+    ctx.save();
+    ctx.lineWidth = l.medium === 'Fiber-SMF' ? 2.8 : 2.2;
+    ctx.strokeStyle = l.down ? '#475569' : isBlocked ? '#F59E0B' : overCat6 ? '#F43F5E' : l.medium === 'Fiber-SMF' ? '#38BDF8' : '#34D399';
+    if (isBlocked || l.down) ctx.setLineDash([6, 4]);
+
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    const mode = topo.lineMode || 'direct';
+    if (mode === 'orthogonal') {
+      const mx = (ax + bx) / 2;
+      ctx.lineTo(mx, ay);
+      ctx.lineTo(mx, by);
+      ctx.lineTo(bx, by);
+    } else if (mode === 'diagonal45') {
+      const adx = Math.abs(bx - ax), ady = Math.abs(by - ay);
+      const diag = Math.min(adx, ady) * 0.65;
+      const sx = bx >= ax ? 1 : -1, sy = by >= ay ? 1 : -1;
+      ctx.lineTo(ax + sx * diag, ay + sy * diag);
+      ctx.lineTo(bx, by);
+    } else if (mode === 'bezier') {
+      const cx1 = (ax + bx) / 2 + nx * 24, cy1 = (ay + by) / 2 + ny * 24;
+      ctx.quadraticCurveTo(cx1, cy1, bx, by);
+    } else {
+      ctx.lineTo(bx, by);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Link telemetry badge + STP status dots
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    ctx.fillStyle = 'rgba(8,12,20,0.85)';
+    ctx.fillRect(mx - 26, my - 9, 52, 16);
+    ctx.strokeStyle = isBlocked ? '#F59E0B' : '#334155';
+    ctx.strokeRect(mx - 26, my - 9, 52, 16);
+    ctx.fillStyle = overCat6 ? '#FB7185' : isBlocked ? '#FBBF24' : '#CBD5E1';
+    ctx.font = '9.5px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText((isBlocked ? 'BLK ' : '') + distM.toFixed(0) + 'm', mx, my + 2.5);
+  }
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle grid
+    ctx.strokeStyle = 'rgba(51,65,85,0.22)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < w; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (let gy = 0; gy < h; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    const aps = topo.devices.filter((d) => d.type === 'ap' && d.wirelessEnabled);
+    drawHeatmap(aps);
+
+    // Draw directional AP antenna angle cones
+    for (const ap of aps) {
+      const p = worldToScreen(ap.x, ap.y, 12);
+      const bw = (ap.beamwidth || 120) * Math.PI / 180;
+      const az = (ap.azimuth || 0) * Math.PI / 180;
+      const rad = 160 * view.zoom;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.arc(p.x, p.y, rad, az - bw / 2, az + bw / 2);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Interactive Angle Aim Handle
+      const hx = p.x + Math.cos(az) * 58 * view.zoom;
+      const hy = p.y + Math.sin(az) * 58 * view.zoom;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y); ctx.lineTo(hx, hy);
+      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#38BDF8'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw Walls / Obstacles
+    for (const wall of topo.walls) {
+      const mat = E.WALL_MATERIALS[wall.material] || E.WALL_MATERIALS.concrete;
+      const p1 = worldToScreen(wall.x1, wall.y1, 0);
+      const p2 = worldToScreen(wall.x2, wall.y2, 0);
+      ctx.save();
+      ctx.strokeStyle = mat.color;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '10px system-ui';
+      ctx.fillText(`${mat.label} (-${mat.lossDb}dB)`, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - 7);
+      ctx.restore();
+    }
+
+    // Draw Sightlines (LoS Raycasting from APs to wireless clients)
+    if (topo.showSightlines) {
+      const clients = topo.devices.filter((d) => d.type === 'pc' && d.wirelessEnabled);
+      for (const ap of aps) {
+        const pA = worldToScreen(ap.x, ap.y, 12);
+        for (const st of clients) {
+          const pB = worldToScreen(st.x, st.y, 4);
+          const rf = E.evaluateRfSight(ap, st.x, st.y, st.heightM, topo.walls, topo.scaleMetersPerPx);
+          ctx.save();
+          ctx.strokeStyle = rf.losClear ? '#34D399' : rf.rssiDbm >= -80 ? '#F59E0B' : '#F43F5E';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash(rf.losClear ? [] : [5, 4]);
+          ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (const hit of rf.hits) {
+            const hp = worldToScreen(hit.x, hit.y, 4);
+            ctx.fillStyle = hit.blocked ? '#F43F5E' : '#F59E0B';
+            ctx.beginPath(); ctx.arc(hp.x, hp.y, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText('✕', hp.x, hp.y + 3);
+          }
+
+          ctx.fillStyle = 'rgba(8,12,20,0.88)';
+          const rx = (pA.x + pB.x) / 2, ry = (pA.y + pB.y) / 2;
+          ctx.fillRect(rx - 38, ry - 9, 76, 15);
+          ctx.fillStyle = rf.rssiDbm >= -75 ? '#34D399' : '#FB7185';
+          ctx.font = '9.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${rf.rssiDbm}dBm (${rf.rayAzDeg}°)`, rx, ry + 2.5);
+          ctx.restore();
+        }
+      }
+    }
+
+    // Draw Links with Parallel Bundling
+    const stpBlocked = E.computeStpStates(topo);
+    const pairCounts = {};
+    for (const l of topo.links) {
+      const key = [l.a, l.b].sort().join('::');
+      pairCounts[key] = (pairCounts[key] || 0) + 1;
+    }
+    const pairSeen = {};
+    for (const l of topo.links) {
+      const key = [l.a, l.b].sort().join('::');
+      const idx = pairSeen[key] || 0;
+      pairSeen[key] = idx + 1;
+      drawLinkLine(l, idx, pairCounts[key], stpBlocked);
+    }
+
+    // Draw Devices
+    const colors = { router: '#38BDF8', switch: '#34D399', ap: '#A855F7', pc: '#94A3B8', server: '#F59E0B', firewall: '#F43F5E' };
+    const badges = { router: 'R', switch: 'SW', ap: 'AP', pc: 'PC', server: 'SRV', firewall: 'FW' };
+    for (const d of topo.devices) {
+      const elev = topo.isometric ? (d.type === 'router' ? 18 : d.type === 'ap' ? 12 : 4) : 0;
+      const p = worldToScreen(d.x, d.y, elev);
+      const isSel = d.id === selectedId;
+      ctx.save();
+      if (topo.isometric && elev > 0) {
+        const ground = worldToScreen(d.x, d.y, 0);
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(ground.x, ground.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+      ctx.lineWidth = isSel ? 3 : 2;
+      ctx.strokeStyle = isSel ? '#FBBF24' : (colors[d.type] || '#38BDF8');
+      ctx.stroke();
+
+      ctx.fillStyle = colors[d.type] || '#fff';
+      ctx.font = 'bold 11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(badges[d.type] || 'DEV', p.x, p.y + 4);
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '600 10.5px system-ui';
+      ctx.fillText(d.name, p.x, p.y + 31);
+      const ipIf = d.interfaces.find((i) => i.ip);
+      if (ipIf) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '9.5px ui-monospace, monospace';
+        ctx.fillText(ipIf.ip, p.x, p.y + 42);
+      }
+      ctx.restore();
+    }
+
+    // Animated Packet Sight Dot
+    if (packetAnim && packetAnim.hops.length > 0) {
+      const elapsed = (performance.now() - packetAnim.startMs) / 700;
+      const idx = Math.floor(elapsed);
+      if (idx < packetAnim.hops.length) {
+        const hop = packetAnim.hops[idx];
+        const frac = elapsed - idx;
+        const a = topo.devices.find((d) => d.id === hop.fromId);
+        const b = topo.devices.find((d) => d.id === hop.toId);
+        if (a && b) {
+          const pA = worldToScreen(a.x, a.y, 0);
+          const pB = worldToScreen(b.x, b.y, 0);
+          const px = pA.x + (pB.x - pA.x) * frac;
+          const py = pA.y + (pB.y - pA.y) * frac;
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#FBBF24';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        requestAnimationFrame(draw);
+      }
+    }
+  }
+
+  function findDeviceAt(sx, sy) {
+    for (let i = topo.devices.length - 1; i >= 0; i--) {
+      const d = topo.devices[i];
+      const elev = topo.isometric ? (d.type === 'router' ? 18 : d.type === 'ap' ? 12 : 4) : 0;
+      const p = worldToScreen(d.x, d.y, elev);
+      if (Math.hypot(sx - p.x, sy - p.y) <= 24) return d;
+    }
+    return null;
+  }
+
+  function findAzimuthHandleAt(sx, sy) {
+    for (const ap of topo.devices) {
+      if (ap.type !== 'ap' || !ap.wirelessEnabled) continue;
+      const p = worldToScreen(ap.x, ap.y, 12);
+      const az = (ap.azimuth || 0) * Math.PI / 180;
+      const hx = p.x + Math.cos(az) * 58 * view.zoom;
+      const hy = p.y + Math.sin(az) * 58 * view.zoom;
+      if (Math.hypot(sx - hx, sy - hy) <= 18) return ap;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = ev.clientX - rect.left, sy = ev.clientY - rect.top;
+    const wp = screenToWorld(sx, sy);
+
+    if (['router', 'switch', 'ap', 'pc', 'server'].includes(tool)) {
+      const nd = E.createDevice({ type: tool, name: tool.toUpperCase() + (topo.devices.length + 1), x: wp.x, y: wp.y });
+      topo.devices.push(nd);
+      selectedId = nd.id;
+      setTool('select');
+      hudPill.textContent = `Added ${nd.name}`;
+      draw();
+      renderDrawer();
+      return;
+    }
+
+    if (tool === 'wall') {
+      if (!wallDraftStart) {
+        wallDraftStart = { x: wp.x, y: wp.y };
+        hudPill.textContent = 'Tap end point for wall obstacle...';
+      } else {
+        const matKey = document.getElementById('wallMatSelect').value;
+        const mat = E.WALL_MATERIALS[matKey];
+        topo.walls.push({
+          id: 'w_' + Date.now(),
+          x1: wallDraftStart.x, y1: wallDraftStart.y,
+          x2: wp.x, y2: wp.y,
+          material: matKey, lossDb: mat.lossDb, heightM: mat.heightM,
+        });
+        wallDraftStart = null;
+        hudPill.textContent = `Added ${mat.label} obstacle`;
+        setTool('select');
+        draw();
+      }
+      return;
+    }
+
+    const azAp = findAzimuthHandleAt(sx, sy);
+    if (azAp && tool === 'select') {
+      selectedId = azAp.id;
+      dragTarget = { kind: 'azimuth', dev: azAp };
+      return;
+    }
+
+    const dev = findDeviceAt(sx, sy);
+    if (tool === 'link') {
+      if (!dev) return;
+      if (!linkPendingDevId) {
+        linkPendingDevId = dev.id;
+        hudPill.textContent = `Link from ${dev.name} -> tap target device`;
+      } else if (linkPendingDevId !== dev.id) {
+        const a = topo.devices.find((d) => d.id === linkPendingDevId);
+        const aIf = a.interfaces.find((i) => i.mode !== 'wireless' && i.mode !== 'svi') || a.interfaces[0];
+        const bIf = dev.interfaces.find((i) => i.mode !== 'wireless' && i.mode !== 'svi') || dev.interfaces[0];
+        topo.links.push({ id: 'l_' + Date.now(), a: a.id, aIf: aIf.name, b: dev.id, bIf: bIf.name, medium: 'Cat6' });
+        linkPendingDevId = null;
+        hudPill.textContent = `Linked ${a.name} <-> ${dev.name}`;
+        setTool('select');
+        draw();
+      }
+      return;
+    }
+
+    if (dev) {
+      selectedId = dev.id;
+      dragTarget = { kind: 'device', dev };
+      hudPill.textContent = `Selected ${dev.name}`;
+      draw();
+      renderDrawer();
+    } else {
+      dragTarget = { kind: 'pan', lastX: sx, lastY: sy };
+    }
+  });
+
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!dragTarget) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = ev.clientX - rect.left, sy = ev.clientY - rect.top;
+    if (dragTarget.kind === 'device') {
+      const wp = screenToWorld(sx, sy);
+      dragTarget.dev.x = wp.x;
+      dragTarget.dev.y = wp.y;
+      draw();
+    } else if (dragTarget.kind === 'azimuth') {
+      const p = worldToScreen(dragTarget.dev.x, dragTarget.dev.y, 12);
+      const deg = (Math.atan2(sy - p.y, sx - p.x) * 180) / Math.PI;
+      dragTarget.dev.azimuth = Math.round((deg + 360) % 360);
+      hudPill.textContent = `${dragTarget.dev.name} Azimuth: ${dragTarget.dev.azimuth}°`;
+      draw();
+      if (activeTab === 'inspect') renderDrawer();
+    } else if (dragTarget.kind === 'pan') {
+      view.panX += sx - dragTarget.lastX;
+      view.panY += sy - dragTarget.lastY;
+      dragTarget.lastX = sx;
+      dragTarget.lastY = sy;
+      draw();
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => { dragTarget = null; });
+
+  function setTool(t) {
+    tool = t;
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+  }
+  document.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+  document.getElementById('labSelect').addEventListener('change', (e) => {
+    topo = E.getPresetLab(e.target.value);
+    selectedId = topo.devices[0] && topo.devices[0].id;
+    hudPill.textContent = topo.name;
+    draw();
+    renderDrawer();
+  });
+
+  const lineModes = ['direct', 'orthogonal', 'diagonal45', 'bezier'];
+  document.getElementById('lineModeBtn').addEventListener('click', (e) => {
+    const next = lineModes[(lineModes.indexOf(topo.lineMode) + 1) % lineModes.length];
+    topo.lineMode = next;
+    e.target.textContent = 'Line: ' + next;
+    draw();
+  });
+  document.getElementById('isoBtn').addEventListener('click', (e) => {
+    topo.isometric = !topo.isometric;
+    e.target.classList.toggle('active', topo.isometric);
+    draw();
+  });
+  document.getElementById('heatBtn').addEventListener('click', (e) => {
+    topo.showHeatmap = !topo.showHeatmap;
+    e.target.classList.toggle('active', topo.showHeatmap);
+    draw();
+  });
+  document.getElementById('sightBtn').addEventListener('click', (e) => {
+    topo.showSightlines = !topo.showSightlines;
+    e.target.classList.toggle('active', topo.showSightlines);
+    draw();
+  });
+  document.getElementById('zoomInBtn').addEventListener('click', () => { view.zoom = Math.min(2.5, view.zoom * 1.18); draw(); });
+  document.getElementById('zoomOutBtn').addEventListener('click', () => { view.zoom = Math.max(0.45, view.zoom / 1.18); draw(); });
+  document.getElementById('resetViewBtn').addEventListener('click', () => { view = { panX: 0, panY: 0, zoom: 1 }; draw(); });
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const json = JSON.stringify(topo, null, 2);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    if (window.AndroidNetAcad && window.AndroidNetAcad.saveBase64Download) {
+      window.AndroidNetAcad.saveBase64Download(topo.name.replace(/\W+/g, '_') + '.gpts.json', 'application/json', b64);
+    }
+    hudPill.textContent = 'Exported .gpts.json topology!';
+  });
+
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    activeTab = b.dataset.tab;
+    document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === activeTab));
+    document.getElementById('drawer').classList.remove('collapsed');
+    renderDrawer();
+  }));
+  document.getElementById('collapseDrawerBtn').addEventListener('click', (e) => {
+    const d = document.getElementById('drawer');
+    d.classList.toggle('collapsed');
+    e.target.textContent = d.classList.contains('collapsed') ? 'Show' : 'Hide';
+  });
+
+  function renderDrawer() {
+    const dev = topo.devices.find((d) => d.id === selectedId) || topo.devices[0];
+    if (!dev) { drawerBody.innerHTML = 'No devices'; return; }
+
+    if (activeTab === 'inspect') {
+      const mainIf = dev.interfaces[0] || {};
+      let html = `<div class="grid2">
+        <div class="field"><label>Hostname</label><input id="fName" value="${dev.name}"></div>
+        <div class="field"><label>${mainIf.name || 'if'} IPv4</label><input id="fIp" value="${mainIf.ip || ''}" placeholder="10.0.0.1"></div>
+        <div class="field"><label>Subnet Mask</label><input id="fMask" value="${mainIf.mask || '255.255.255.0'}"></div>
+        <div class="field"><label>Gateway</label><input id="fGw" value="${dev.gateway || ''}" placeholder="10.0.0.1"></div>
+      </div>`;
+      if (dev.type === 'ap') {
+        html += `<div class="grid2" style="margin-top:8px">
+          <div class="field"><label>Azimuth Angle: ${dev.azimuth}°</label><input id="fAz" type="range" min="0" max="359" value="${dev.azimuth}"></div>
+          <div class="field"><label>Beamwidth: ${dev.beamwidth}°</label><input id="fBw" type="range" min="20" max="360" value="${dev.beamwidth}"></div>
+          <div class="field"><label>TX Power: ${dev.txPowerDbm} dBm</label><input id="fPwr" type="range" min="5" max="30" value="${dev.txPowerDbm}"></div>
+          <div class="field"><label>Mount Height: ${dev.heightM} m</label><input id="fHt" type="range" min="1" max="15" step="0.5" value="${dev.heightM}"></div>
+        </div>`;
+      }
+      if (dev.type === 'pc') {
+        html += `<div style="margin-top:8px"><button id="toggleWifiBtn" class="btn ${dev.wirelessEnabled ? 'active' : ''}">Wi-Fi NIC: ${dev.wirelessEnabled ? 'ON' : 'OFF'}</button></div>`;
+      }
+      drawerBody.innerHTML = html;
+
+      document.getElementById('fName').onchange = (e) => { dev.name = e.target.value; draw(); };
+      document.getElementById('fIp').onchange = (e) => { mainIf.ip = e.target.value.trim(); draw(); };
+      document.getElementById('fMask').onchange = (e) => { mainIf.mask = e.target.value.trim(); draw(); };
+      document.getElementById('fGw').onchange = (e) => { dev.gateway = e.target.value.trim(); draw(); };
+      if (dev.type === 'ap') {
+        document.getElementById('fAz').oninput = (e) => { dev.azimuth = Number(e.target.value); draw(); renderDrawer(); };
+        document.getElementById('fBw').oninput = (e) => { dev.beamwidth = Number(e.target.value); draw(); renderDrawer(); };
+        document.getElementById('fPwr').oninput = (e) => { dev.txPowerDbm = Number(e.target.value); draw(); renderDrawer(); };
+        document.getElementById('fHt').oninput = (e) => { dev.heightM = Number(e.target.value); draw(); renderDrawer(); };
+      }
+      if (dev.type === 'pc') {
+        document.getElementById('toggleWifiBtn').onclick = () => { dev.wirelessEnabled = !dev.wirelessEnabled; draw(); renderDrawer(); };
+      }
+    } else if (activeTab === 'cli') {
+      const log = (cliHistory[dev.id] || [`Cisco IOS CLI ready on ${dev.name}. Type "?" for commands.`]).join('\n');
+      drawerBody.innerHTML = `
+        <div class="cli-out" id="cliOut">${log}</div>
+        <div class="cli-row">
+          <input id="cliIn" placeholder="${dev.name}> enter IOS command...">
+          <button id="cliSend" class="btn active">Run</button>
+        </div>
+        <div style="display:flex;gap:4px;margin-top:6px;overflow-x:auto">
+          <button class="btn qcmd">show ip int br</button>
+          <button class="btn qcmd">show ip route</button>
+          <button class="btn qcmd">show wireless</button>
+          <button class="btn qcmd">show spanning-tree</button>
+          <button class="btn qcmd">enable</button>
+        </div>`;
+      const outEl = document.getElementById('cliOut');
+      outEl.scrollTop = outEl.scrollHeight;
+      const exec = (cmd) => {
+        if (!cmd) return;
+        const res = E.runIosCommand(topo, dev.id, cmd);
+        cliHistory[dev.id] = cliHistory[dev.id] || [];
+        cliHistory[dev.id].push(`${dev.name}# ${cmd}`);
+        if (res.output) cliHistory[dev.id].push(res.output);
+        draw();
+        renderDrawer();
+      };
+      document.getElementById('cliSend').onclick = () => exec(document.getElementById('cliIn').value);
+      document.getElementById('cliIn').onkeydown = (e) => { if (e.key === 'Enter') exec(e.target.value); };
+      document.querySelectorAll('.qcmd').forEach((b) => b.onclick = () => exec(b.textContent));
+    } else if (activeTab === 'sight') {
+      const opts = topo.devices.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+      const last = packetAnim;
+      let traceHtml = '';
+      if (last) {
+        traceHtml = `<div class="hop-card ${last.ok ? '' : 'fail'}"><strong>${last.ok ? 'PASS' : 'FAILED'}:</strong> ${last.reason}</div>`;
+        last.hops.forEach((h, i) => {
+          traceHtml += `<div class="hop-card"><strong>Hop ${i + 1}: ${h.deviceName}</strong><br>L1: ${h.osi.l1}<br>L2: ${h.osi.l2}<br>L3: ${h.osi.l3}</div>`;
+        });
+      }
+      drawerBody.innerHTML = `
+        <div class="cli-row" style="margin-bottom:8px">
+          <select id="srcSel" class="btn" style="flex:1">${opts}</select>
+          <span>→</span>
+          <select id="dstSel" class="btn" style="flex:1">${opts}</select>
+          <button id="traceBtn" class="btn active">Trace Sightline</button>
+        </div>
+        ${traceHtml}`;
+      if (topo.devices.length > 1) document.getElementById('dstSel').selectedIndex = topo.devices.length - 1;
+      document.getElementById('traceBtn').onclick = () => {
+        const s = document.getElementById('srcSel').value;
+        const d = document.getElementById('dstSel').value;
+        const res = E.simulatePacketPath(topo, s, d, 'ICMP');
+        packetAnim = { ...res, startMs: performance.now() };
+        hudPill.textContent = res.reason;
+        draw();
+        renderDrawer();
+      };
+    } else if (activeTab === 'fresnel') {
+      const ap = topo.devices.find((d) => d.type === 'ap') || dev;
+      const st = topo.devices.find((d) => d.type === 'pc' && d.wirelessEnabled) || topo.devices.find((d) => d.id !== ap.id) || dev;
+      const rf = E.evaluateRfSight(ap, st.x, st.y, st.heightM, topo.walls, topo.scaleMetersPerPx);
+      drawerBody.innerHTML = `
+        <div style="margin-bottom:5px"><strong>${ap.name} (${ap.heightM}m) → ${st.name} (${st.heightM}m)</strong> • Dist: ${rf.dist2dM}m • Max 1st Fresnel: ${rf.maxF1RadiusM}m • RSSI: ${rf.rssiDbm}dBm (${rf.losClear ? 'CLEAR' : 'OBSTRUCTED'})</div>
+        <canvas id="fresnelCanvas"></canvas>`;
+      const fc = document.getElementById('fresnelCanvas');
+      fc.width = Math.max(300, fc.clientWidth);
+      fc.height = 145;
+      const fctx = fc.getContext('2d');
+      const pad = 24, cw = fc.width - pad * 2, ch = fc.height - 24;
+      const maxH = 6.0;
+      const yForH = (hm) => ch - (hm / maxH) * (ch - 14);
+      const yTx = yForH(ap.heightM), yRx = yForH(st.heightM);
+
+      // 1st Fresnel ellipse envelope
+      fctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const x = pad + t * cw;
+        const cy = yTx + t * (yRx - yTx);
+        const rPx = (4 * t * (1 - t)) * (rf.maxF1RadiusM * 18);
+        if (i === 0) fctx.moveTo(x, cy - rPx); else fctx.lineTo(x, cy - rPx);
+      }
+      for (let i = 40; i >= 0; i--) {
+        const t = i / 40;
+        const x = pad + t * cw;
+        const cy = yTx + t * (yRx - yTx);
+        const rPx = (4 * t * (1 - t)) * (rf.maxF1RadiusM * 18);
+        fctx.lineTo(x, cy + rPx);
+      }
+      fctx.closePath();
+      fctx.fillStyle = rf.losClear ? 'rgba(52,211,153,0.18)' : 'rgba(244,63,94,0.20)';
+      fctx.fill();
+
+      // LoS center line
+      fctx.strokeStyle = rf.losClear ? '#34D399' : '#F43F5E';
+      fctx.lineWidth = 2;
+      fctx.beginPath(); fctx.moveTo(pad, yTx); fctx.lineTo(pad + cw, yRx); fctx.stroke();
+
+      // Walls along path
+      for (const hit of rf.hits) {
+        const hx = pad + hit.t * cw;
+        const mat = E.WALL_MATERIALS[hit.material] || E.WALL_MATERIALS.concrete;
+        const wy = yForH(mat.heightM);
+        fctx.fillStyle = mat.color;
+        fctx.fillRect(hx - 4, wy, 8, ch - wy);
+      }
+      fctx.fillStyle = '#94A3B8';
+      fctx.font = '10px system-ui';
+      fctx.fillText('Ground (0m)', pad, ch + 14);
+    }
+  }
+
+  window.__loadPacketJson = (jsonStr) => {
+    try {
+      const obj = JSON.parse(jsonStr);
+      if (obj && Array.isArray(obj.devices)) {
+        topo = obj;
+        selectedId = topo.devices[0] && topo.devices[0].id;
+        hudPill.textContent = 'Loaded topology: ' + (topo.name || 'Imported');
+        draw();
+        renderDrawer();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  resizeCanvas();
+  renderDrawer();
+})();
+</script>
+</body>
+</html>

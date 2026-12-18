@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antigravity.omni/protocol/a2ui-compose.schema.json",
+  "title": "A2UI for Jetpack Compose Declarative Agent Surface Schema",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["surfaceId", "version", "root"],
+  "properties": {
+    "surfaceId": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "title": { "type": "string" },
+    "accent": { "enum": ["cyan", "amber", "emerald", "violet", "coral"] },
+    "root": { "$ref": "#/$defs/A2UIComponent" }
+  },
+  "$defs": {
+    "A2UIComponent": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "column",
+            "row",
+            "glass_card",
+            "text",
+            "badge",
+            "action_preview",
+            "hold_to_confirm",
+            "biometric_gate",
+            "chip_picker",
+            "text_input",
+            "toggle",
+            "diff_summary",
+            "progress_ring",
+            "button"
+          ]
+        },
+        "label": { "type": "string" },
+        "value": { "type": "string" },
+        "actionId": { "type": "string" },
+        "riskTier": { "enum": ["TIER_0_OBSERVE", "TIER_1_LOW_RISK", "TIER_2_EXTERNAL_OR_MUTATING", "TIER_3_CRITICAL"] },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/A2UIComponent" }
+        }
+      }
+    }
+  }
+}

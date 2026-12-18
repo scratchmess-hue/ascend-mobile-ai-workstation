@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app-functions-schema>
+    <function id="com.antigravity.omni.launchCodingMission" />
+    <function id="com.antigravity.omni.runDeviceAutomation" />
+    <function id="com.antigravity.omni.approvePendingArtifact" />
+    <function id="com.antigravity.omni.summarizeActiveAgents" />
+</app-functions-schema>

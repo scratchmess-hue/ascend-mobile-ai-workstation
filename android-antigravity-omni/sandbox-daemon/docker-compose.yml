@@ -1,0 +1,14 @@
+services:
+  antigravity-sandbox:
+    build: .
+    container_name: antigravity-omni-sandbox
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      SANDBOX_HOST: "0.0.0.0"
+      SANDBOX_PORT: "8787"
+      SANDBOX_TOKEN: "${SANDBOX_TOKEN:?Set SANDBOX_TOKEN in .env}"
+      WORKSPACE_ROOT: "/workspace"
+    volumes:
+      - "${HOST_WORKSPACE:-./workspace}:/workspace"

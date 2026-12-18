@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antigravity.omni/protocol/phone-mcp-protocol.schema.json",
+  "title": "Android Antigravity Omni Phone-MCP Protocol (JSON-RPC 2.0)",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["jsonrpc"],
+  "properties": {
+    "jsonrpc": { "const": "2.0" },
+    "id": { "type": ["string", "integer", "null"] },
+    "method": {
+      "type": "string",
+      "enum": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/call",
+        "resources/list",
+        "resources/read",
+        "ping"
+      ]
+    },
+    "params": { "type": "object" },
+    "result": { "type": "object" },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "integer" },
+        "message": { "type": "string" },
+        "data": {}
+      }
+    }
+  },
+  "$defs": {
+    "DeviceToolName": {
+      "type": "string",
+      "enum": [
+        "app_launch",
+        "app_list_installed",
+        "app_force_stop",
+        "apk_install_and_launch",
+        "ui_observe_tree_and_frame",
+        "ui_tap",
+        "ui_long_press",
+        "ui_type",
+        "ui_swipe",
+        "ui_press_key",
+        "ui_wait_for_element",
+        "notification_list",
+        "notification_reply",
+        "notification_dismiss",
+        "device_open_url",
+        "device_send_intent",
+        "device_clipboard_get_set",
+        "device_settings_toggle",
+        "device_file_read_write",
+        "device_contacts_search",
+        "device_calendar_create_query",
+        "device_sms_call_draft"
+      ]
+    },
+    "McpToolDescriptor": {
+      "type": "object",
+      "required": ["name", "description", "inputSchema", "riskTier"],
+      "properties": {
+        "name": { "$ref": "#/$defs/DeviceToolName" },
+        "description": { "type": "string" },
+        "riskTier": {
+          "type": "string",
+          "enum": ["TIER_0_OBSERVE", "TIER_1_LOW_RISK", "TIER_2_EXTERNAL_OR_MUTATING", "TIER_3_CRITICAL"]
+        },
+        "inputSchema": { "type": "object" }
+      }
+    }
+  }
+}

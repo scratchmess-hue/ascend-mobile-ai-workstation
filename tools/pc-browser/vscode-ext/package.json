@@ -1,0 +1,67 @@
+{
+  "name": "pc-browser",
+  "displayName": "PC Browser (Desktop Chromium)",
+  "description": "Embedded Desktop Chromium (aarch64) browser inside VSCodroid for interactive mobile browsing and Gemini agentic CDP/MCP tasks.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "pcBrowser.open",
+        "title": "Open Desktop Chromium",
+        "category": "PC Browser"
+      },
+      {
+        "command": "pcBrowser.start",
+        "title": "Start / Restart Desktop Chromium",
+        "category": "PC Browser"
+      },
+      {
+        "command": "pcBrowser.stop",
+        "title": "Stop Desktop Chromium",
+        "category": "PC Browser"
+      },
+      {
+        "command": "pcBrowser.openSimpleBrowser",
+        "title": "Open in Simple Browser",
+        "category": "PC Browser"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "pcBrowser.open",
+        "key": "ctrl+alt+b"
+      }
+    ],
+    "configuration": {
+      "title": "PC Browser",
+      "properties": {
+        "pcBrowser.port": {
+          "type": "number",
+          "default": 8792,
+          "description": "HTTP / noVNC UI port for the local PC Browser server."
+        },
+        "pcBrowser.cdpPort": {
+          "type": "number",
+          "default": 9222,
+          "description": "Chrome DevTools Protocol port for Gemini / MCP / Playwright."
+        },
+        "pcBrowser.geometry": {
+          "type": "string",
+          "default": "1280x800",
+          "description": "Virtual desktop resolution for Desktop Chromium."
+        }
+      }
+    }
+  }
+}

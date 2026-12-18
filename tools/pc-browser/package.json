@@ -1,0 +1,13 @@
+{
+  "name": "vscodroid-pc-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Native aarch64 Desktop Chromium + Xvnc/noVNC + Chrome DevTools MCP controller for Antigravity on VSCodroid",
+  "dependencies": {
+    "@novnc/novnc": "^1.7.0",
+    "chrome-devtools-mcp": "^1.16.0",
+    "playwright-core": "^1.59.0",
+    "ws": "^8.23.2"
+  }
+}

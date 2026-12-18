@@ -1,0 +1,21 @@
+{
+  "name": "antigravity-omni-sandbox-daemon",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Authenticated WebSocket/mTLS coding sandbox, PTY, ripgrep, Git, Playwright browser streamer, MCP stdio host, and remote Android APK builder for Android Antigravity Omni.",
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/sandbox-daemon.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.51.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.14",
+    "typescript": "^5.8.0"
+  }
+}

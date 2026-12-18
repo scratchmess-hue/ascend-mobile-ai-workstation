@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rf-sentinel-5g"
+version = "1.0.0"
+description = "Hardware-integrated 5G NR / LTE Cellular Tracing, DSP Filtering, Multilateration & Radio Engineering Toolkit"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "websockets>=13.0",
+    "numpy>=1.26.0",
+    "psutil>=6.0.0",
+    "pydantic>=2.7.0",
+    "rich>=13.7.0",
+    "typer>=0.12.0",
+]
+
+[project.scripts]
+rf-sentinel = "rf_sentinel.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["rf_sentinel*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

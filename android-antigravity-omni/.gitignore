@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+.verify_build/
+build/
+local.properties
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks
+node_modules/
+dist/
+.env
+.env.*

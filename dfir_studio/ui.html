@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c1118" />
+<title>ALT Gemini — Offline Mobile Engineering, DFIR, 5G/eSIM &amp; AI Studio</title>
+<style>
+  :root {
+    --bg: #0c1118;
+    --surface: #121923;
+    --surface-2: #17202d;
+    --inset: #0e141d;
+    --border: #1f2b3a;
+    --border-strong: #2c3c52;
+    --text: #dce5f0;
+    --muted: #7f91a8;
+    --accent: #58b4e8;
+    --accent-bg: rgba(88, 180, 232, 0.12);
+    --mint: #42c98d;
+    --mint-bg: rgba(66, 201, 141, 0.12);
+    --amber: #e5a94c;
+    --amber-bg: rgba(229, 169, 76, 0.12);
+    --coral: #e8636b;
+    --coral-bg: rgba(232, 99, 107, 0.12);
+    --ai: #9b87f5;
+    --ai-bg: rgba(155, 135, 245, 0.13);
+    --radius: 10px;
+    --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.45; }
+  body { padding-bottom: 78px; }
+
+  /* Flat Techie Top Header */
+  header { position: sticky; top: 0; z-index: 30; background: #0c1118; border-bottom: 1px solid var(--border); padding: 10px 14px 8px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-title { font-size: 0.98rem; font-weight: 700; letter-spacing: 0.3px; color: #eef4fb; }
+  .brand-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); display: block; margin-top: -1px; }
+  .status-strip { display: flex; gap: 6px; overflow-x: auto; padding-top: 7px; scrollbar-width: none; }
+  .status-strip::-webkit-scrollbar { display: none; }
+  .chip-stat { flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; color: var(--muted); font-family: var(--mono); }
+  .chip-stat b { color: var(--text); font-weight: 600; }
+
+  /* Sub-Navigation Bar */
+  .subnav { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; background: var(--inset); border-bottom: 1px solid var(--border); scrollbar-width: none; }
+  .subnav::-webkit-scrollbar { display: none; }
+  .subnav.hidden { display: none; }
+  .sub-pill { flex: 0 0 auto; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 7px; padding: 6px 11px; font-size: 0.77rem; font-weight: 600; cursor: pointer; transition: background 0.12s, color 0.12s; }
+  .sub-pill.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+
+  /* Main Container */
+  main { max-width: 1120px; margin: 0 auto; padding: 12px 14px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Flat Cards & Grids */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; margin-bottom: 12px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .card h2 { margin: 0; font-size: 0.88rem; font-weight: 700; color: #eef4fb; letter-spacing: 0.2px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  .kpi { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .kpi .k { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-family: var(--mono); }
+  .kpi .v { font-size: 1.08rem; font-weight: 700; margin-top: 2px; color: var(--text); }
+  .kpi .s { font-size: 0.71rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  /* Flat Controls */
+  .btn { background: var(--accent); color: #07131e; border: 1px solid var(--accent); border-radius: 7px; padding: 7px 12px; font-weight: 600; font-size: 0.78rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+  .btn-sm { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
+  .btn-ghost { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+  .btn-mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(66,201,141,0.45); }
+  .btn-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(229,169,76,0.45); }
+  .btn-coral { background: var(--coral-bg); color: var(--coral); border-color: rgba(232,99,107,0.45); }
+  .btn-ai { background: var(--ai-bg); color: var(--ai); border-color: rgba(155,135,245,0.45); }
+  .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    background: var(--inset); color: var(--text); border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 7px 9px; font-size: 0.8rem; width: 100%; outline: none; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  label.fld { display: block; font-size: 0.71rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+
+  /* Flat Alerts, Tags & Tables */
+  .banner { padding: 9px 11px; border-radius: 8px; margin-bottom: 9px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--inset); }
+  .b-ok { background: var(--mint-bg); border-color: rgba(66,201,141,0.38); color: #b7f0d3; }
+  .b-warn { background: var(--amber-bg); border-color: rgba(229,169,76,0.38); color: #f6d79f; }
+  .b-err { background: var(--coral-bg); border-color: rgba(232,99,107,0.38); color: #f7bcc0; }
+  .b-info { background: var(--accent-bg); border-color: rgba(88,180,232,0.38); color: #bfe4fa; }
+
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 0.7rem; font-family: var(--mono); border: 1px solid var(--border-strong); background: var(--inset); color: var(--muted); }
+  .tag-ok { color: var(--mint); border-color: rgba(66,201,141,0.4); background: var(--mint-bg); }
+  .tag-warn { color: var(--amber); border-color: rgba(229,169,76,0.4); background: var(--amber-bg); }
+  .tag-err { color: var(--coral); border-color: rgba(232,99,107,0.4); background: var(--coral-bg); }
+  .tag-accent { color: var(--accent); border-color: rgba(88,180,232,0.4); background: var(--accent-bg); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  th, td { text-align: left; padding: 6px 7px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-word; }
+  th { color: var(--muted); font-weight: 600; font-family: var(--mono); font-size: 0.69rem; text-transform: uppercase; }
+  .mono { font-family: var(--mono); font-size: 0.74rem; }
+  canvas.plot { width: 100%; height: 175px; background: var(--inset); border: 1px solid var(--border); border-radius: 8px; display: block; }
+  img.forensic { width: 100%; border-radius: 8px; border: 1px solid var(--border); image-rendering: pixelated; }
+  .bar-wrap { background: var(--inset); border-radius: 5px; height: 9px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border); }
+  .bar { height: 100%; }
+
+  /* Interactive Terminal Console */
+  .term-shell { background: #090d13; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .term-bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 11px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+  .term-out { padding: 11px; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; min-height: 310px; max-height: 55vh; overflow-y: auto; white-space: pre-wrap; color: #cfdbe8; }
+  .term-cmd { color: var(--mint); font-weight: 600; }
+  .term-err { color: var(--coral); }
+  .term-input-row { display: flex; align-items: center; gap: 7px; padding: 8px 10px; background: var(--inset); border-top: 1px solid var(--border); }
+  .term-prompt { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .term-input-row input { border: none; background: transparent; padding: 4px 2px; font-family: var(--mono); font-size: 0.8rem; color: #eef4fb; }
+
+  /* Chat / Copilot */
+  .chat-box { background: var(--inset); border: 1px solid var(--border); border-radius: 9px; padding: 10px; min-height: 210px; max-height: 370px; overflow-y: auto; margin-bottom: 10px; }
+  .msg { padding: 8px 11px; border-radius: 8px; margin-bottom: 8px; font-size: 0.81rem; line-height: 1.48; white-space: pre-wrap; }
+  .msg-u { background: var(--surface-2); border: 1px solid var(--border-strong); margin-left: 14%; }
+  .msg-a { background: var(--ai-bg); border: 1px solid rgba(155,135,245,0.34); margin-right: 6%; }
+  .msg-meta { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); margin-top: 5px; }
+  .qchip { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; font-size: 0.71rem; font-family: var(--mono); cursor: pointer; }
+  .qchip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Bottom App Navigation Bar (Flagship Mobile Feel) */
+  nav.bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: #0e141d; border-top: 1px solid var(--border);
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+  .bnav-btn {
+    background: transparent; border: none; color: var(--muted); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
+    font-size: 0.68rem; font-weight: 600; border-radius: 8px;
+  }
+  .bnav-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bnav-btn.active { color: var(--accent); background: var(--accent-bg); }
+
+  /* Quick Copilot Slide-Up Sheet */
+  #copilot-sheet { position: fixed; right: 12px; bottom: 68px; width: min(430px, calc(100vw - 24px)); max-height: 68vh; z-index: 45; display: none; flex-direction: column; background: var(--surface); border: 1px solid var(--ai); border-radius: 12px; padding: 11px; }
+  #copilot-sheet.open { display: flex; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <!-- Minimalist ALT Gemini Geometric Logo -->
+      <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-label="ALT Gemini Logo">
+        <rect x="1.5" y="1.5" width="33" height="33" rx="8.5" fill="#121923" stroke="#2c3c52" stroke-width="1.6"/>
+        <path d="M18 7L20.8 15.2L29 18L20.8 20.8L18 29L15.2 20.8L7 18L15.2 15.2L18 7Z" fill="#58b4e8"/>
+        <circle cx="18" cy="18" r="2.6" fill="#0c1118"/>
+        <circle cx="27.5" cy="9.5" r="2" fill="#42c98d"/>
+      </svg>
+      <div>
+        <span class="brand-title">ALT Gemini</span>
+        <span class="brand-sub" id="mode-sub">OFFLINE STUDIO · v3.5</span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn btn-sm" id="btn-demo" onclick="runDemo()">Run Demo</button>
+      <button class="btn btn-ai btn-sm" onclick="toggleCopilot()">AI</button>
+    </div>
+  </div>
+  <div class="status-strip" id="telemetry-bar">
+    <span class="chip-stat">Initializing hardware telemetry...</span>
+  </div>
+</header>
+
+<div class="subnav" id="subnav-bar"></div>
+
+<main>
+  <!-- 1. WORKSPACE GROUP -->
+  <section id="view-hub" class="view active">
+    <div class="card">
+      <div class="card-head">
+        <h2>Case Command Center &amp; Cross-Artifact IOC Correlator</h2>
+        <div class="row">
+          <button class="btn btn-ghost btn-sm" onclick="refreshHub()">Refresh</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportReport('html')">HTML</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportReport('md')">MD</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportReport('json')">JSON</button>
+        </div>
+      </div>
+      <div id="hub-corr-box">Loading workspace state...</div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Quick Launchpad</h2>
+        <span class="tag tag-ok" id="runtime-badge">100% Offline Ready</span>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" onclick="go('lab','binary')">Binary Lab (PE/ELF/Mach-O)</button>
+        <button class="btn btn-ghost btn-sm" onclick="go('lab','yara')">YARA Scanner</button>
+        <button class="btn btn-ghost btn-sm" onclick="go('net','pcap')">PCAP &amp; TLS JA3</button>
+        <button class="btn btn-ghost btn-sm" onclick="go('net','radio')">5G &amp; eSIM Lab</button>
+        <button class="btn btn-ghost btn-sm" onclick="go('net','crypto')">Crypto &amp; Decoder</button>
+        <button class="btn btn-ghost btn-sm" onclick="go('term','terminal')">altsh Terminal</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-vault" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2>Connected Evidence Vault</h2>
+        <div class="row">
+          <button class="btn btn-amber btn-sm" onclick="pruneDerived()">Prune Derived</button>
+          <button class="btn btn-ghost btn-sm" onclick="refreshHub()">Rescan</button>
+        </div>
+      </div>
+      <div id="hub-vault-box">Loading files...</div>
+    </div>
+  </section>
+
+  <section id="view-timeline" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Super-Timeline &amp; Investigator Annotations</h2></div>
+      <div class="grid-3">
+        <div><label class="fld">UTC Timestamp</label><input type="text" id="tl-ts" value="2026-12-11T23:40:00Z" /></div>
+        <div><label class="fld">Severity</label><select id="tl-sev"><option value="info">info</option><option value="warning" selected>warning</option><option value="critical">critical</option></select></div>
+        <div><label class="fld">Filter</label><select id="tl-filter" onchange="renderTimeline(LAST_TIMELINE)"><option value="all">All</option><option value="critical">Critical</option><option value="warning">Warning+</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="tl-sum" placeholder="Add investigator timeline note..." style="flex:1" />
+        <button class="btn btn-sm" onclick="addTimelineEvent()">Add</button>
+      </div>
+    </div>
+    <div id="timeline-output"><div class="card">Run Demo or inspect evidence to populate timeline.</div></div>
+  </section>
+
+  <section id="view-diff" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Forensic Evidence Diff &amp; Integrity Comparator</h2></div>
+      <div class="grid-2">
+        <div><label class="fld">Evidence File A (Original)</label><select id="diff-a"></select></div>
+        <div><label class="fld">Evidence File B (Derived / Target)</label><select id="diff-b"></select></div>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <button class="btn btn-sm" onclick="runDiff()">Compare Files</button>
+        <button class="btn btn-ghost btn-sm" onclick="populateDiffSelectors()">Refresh File List</button>
+      </div>
+    </div>
+    <div id="diff-output"><div class="card">Select any two vault files to compare SHA-256 hashes, byte deltas, and Shannon entropy shifts.</div></div>
+  </section>
+
+  <section id="view-playbook" class="view">
+    <div id="playbook-output"><div class="card">Loading offline reference playbook...</div></div>
+  </section>
+
+  <!-- 2. FORENSICS LAB GROUP -->
+  <section id="view-disk" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Disk / Firmware Carver &amp; 4 KB Entropy Profiler</h2></div>
+      <div class="row">
+        <input type="file" id="file-binary" />
+        <button class="btn btn-sm" onclick="uploadEvidence('binary','file-binary')">Scan File</button>
+      </div>
+    </div>
+    <div id="disk-output"><div class="card">Tap <b>Run Demo</b> to carve PNG/JPEG/PDF/SQLite/ZIP/ELF/DEX artifacts and map high-entropy hidden regions.</div></div>
+  </section>
+
+  <section id="view-binary" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Static Binary Forensics Inspector (PE / ELF / Mach-O / DEX)</h2></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-sm" onclick="loadSampleBinary('elf')">Sample ELF64 ARM64</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadSampleBinary('pe')">Sample PE32+ Win64</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadSampleBinary('macho')">Sample Mach-O ARM64</button>
+      </div>
+      <div class="row">
+        <input type="file" id="file-bin-inspect" />
+        <button class="btn btn-ghost btn-sm" onclick="uploadBinaryInspect()">Inspect Binary</button>
+      </div>
+    </div>
+    <div id="binary-output"><div class="card">Inspect headers, hardening flags (PIE/ASLR/NX/RELRO/CFG), sections, Imphash, dynamic libs, GPU entropy &amp; IOCs.</div></div>
+  </section>
+
+  <section id="view-yara" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Offline YARA-Style Rule &amp; Signature Scanner</h2></div>
+      <div class="grid-2">
+        <div><label class="fld">Target Vault File (or upload below)</label><select id="yara-file"></select></div>
+        <div><label class="fld">Optional Custom Rule (text, hex:de ad, or re:regex)</label><input type="text" id="yara-custom" placeholder="e.g. VAULT_OFFSET or hex:7f 45 4c 46" /></div>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <button class="btn btn-sm" onclick="runYaraVault()">Scan Selected File</button>
+        <input type="file" id="file-yara" style="max-width:210px" />
+        <button class="btn btn-ghost btn-sm" onclick="runYaraUpload()">Scan Upload</button>
+      </div>
+    </div>
+    <div id="yara-output"><div class="card">Runs 16+ built-in offline DFIR, binary, credential, eSIM, stego &amp; high-entropy rules plus custom signatures.</div></div>
+  </section>
+
+  <section id="view-image" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Image Steganography, LSB Plane &amp; Splice Forensics</h2></div>
+      <div class="row">
+        <input type="file" id="file-image" accept="image/*" />
+        <button class="btn btn-sm" onclick="uploadEvidence('image','file-image')">Analyze Photo</button>
+      </div>
+    </div>
+    <div id="image-output"><div class="card">No image analyzed yet.</div></div>
+  </section>
+
+  <section id="view-sqlite" class="view">
+    <div class="card">
+      <div class="card-head"><h2>SQLite 3 B-Tree / Freelist / WAL Deleted-Record Carver</h2></div>
+      <div class="row">
+        <input type="file" id="file-sqlite" />
+        <button class="btn btn-sm" onclick="uploadEvidence('sqlite','file-sqlite')">Carve SQLite</button>
+      </div>
+    </div>
+    <div id="sqlite-output"><div class="card">No SQLite database analyzed yet.</div></div>
+  </section>
+
+  <section id="view-apk" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Android APK / ZIP Static &amp; Entropy Triage</h2></div>
+      <div class="row">
+        <input type="file" id="file-apk" accept=".apk,.zip" />
+        <button class="btn btn-sm" onclick="uploadEvidence('apk','file-apk')">Triage APK</button>
+      </div>
+    </div>
+    <div id="apk-output"><div class="card">No APK analyzed yet.</div></div>
+  </section>
+
+  <!-- 3. NETWORK, 5G & TOOLS GROUP -->
+  <section id="view-pcap" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Packet Crafter (Ethernet + IPv4 + L4/TLS)</h2></div>
+        <div class="grid-2">
+          <div><label class="fld">Protocol</label><select id="pkt-proto"><option>TCP</option><option>HTTP</option><option>TLS</option><option>UDP</option><option>DNS</option><option>ICMP</option></select></div>
+          <div><label class="fld">TCP Flags</label><input type="text" id="pkt-flags" value="PA" /></div>
+          <div><label class="fld">Src IP</label><input type="text" id="pkt-sip" value="192.168.1.50" /></div>
+          <div><label class="fld">Dst IP</label><input type="text" id="pkt-dip" value="198.51.100.42" /></div>
+          <div><label class="fld">Src Port</label><input type="number" id="pkt-sp" value="51420" /></div>
+          <div><label class="fld">Dst Port</label><input type="number" id="pkt-dp" value="8443" /></div>
+          <div><label class="fld">Repeat</label><input type="number" id="pkt-rep" value="6" min="1" max="50" /></div>
+          <div><label class="fld">Interval (s)</label><input type="number" id="pkt-int" value="10" step="0.5" /></div>
+        </div>
+        <div style="margin-top:8px"><label class="fld">DNS Query / TLS SNI / Payload</label><input type="text" id="pkt-pay" value="GET /beacon HTTP/1.1" /></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-sm" onclick="craftPacket(false)">Craft &amp; Append</button>
+          <button class="btn btn-ghost btn-sm" onclick="craftPacket(true)">Reset &amp; Craft</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>PCAP Threat-Hunt &amp; Anonymizer</h2></div>
+        <div class="row" style="margin-bottom:9px"><button class="btn btn-sm" onclick="runPcapScenario()">Generate C2 Beacon + DNS Tunnel + TLS JA3</button></div>
+        <div class="row" style="margin-bottom:9px"><input type="file" id="file-pcap" accept=".pcap,.cap" /><button class="btn btn-ghost btn-sm" onclick="uploadPcap()">Analyze .pcap</button></div>
+        <div class="row">
+          <input type="text" id="anon-sip" value="10.0.0.10" style="width:105px" />
+          <input type="text" id="anon-dip" value="10.0.0.20" style="width:105px" />
+          <button class="btn btn-amber btn-sm" onclick="anonymizeActivePcap()">Anonymize IPs</button>
+        </div>
+      </div>
+    </div>
+    <div id="pcap-output"><div class="card">Craft packets, run the threat-hunting scenario, or analyze a Wireshark <span class="mono">.pcap</span>.</div></div>
+  </section>
+
+  <section id="view-radio" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Live Cellular, DSDS &amp; 5G Security Posture</h2><button class="btn btn-ghost btn-sm" onclick="refreshRadio()">Refresh</button></div>
+      <div id="radio-live-box">Loading cellular telemetry...</div>
+      <div id="radio-audit-box" style="margin-top:8px"></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>GSMA SGP.22 eSIM LPA &amp; 32-Digit EID Validator</h2></div>
+        <label class="fld">LPA Activation String</label>
+        <input type="text" id="esim-lpa" value="LPA:1$smdp.gsma-lab.example$MATCH-2026-5G-TEST$1.3.6.1.4.1.31746$0" />
+        <label class="fld" style="margin-top:7px">32-Digit eUICC EID (ISO-7064 Mod-97-10)</label>
+        <input type="text" id="esim-eid" value="89033023426200000000005432109832" />
+        <div class="row" style="margin-top:8px">
+          <label style="font-size:0.74rem"><input type="checkbox" id="esim-tls" /> Verify SM-DP+ TLS Cert</label>
+          <button class="btn btn-sm" onclick="runEsimInspect()">Validate eSIM</button>
+        </div>
+        <div id="esim-out" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>3GPP TS 38.104 NR-ARFCN &amp; Live RTT Probe</h2></div>
+        <div class="row" style="margin-bottom:8px">
+          <input type="number" id="arfcn-in" value="632628" style="width:120px" />
+          <button class="btn btn-sm" onclick="runArfcnDecode()">Decode</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('arfcn-in').value=632628;runArfcnDecode()">n78</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('arfcn-in').value=2079167;runArfcnDecode()">n257</button>
+        </div>
+        <div id="arfcn-out" class="mono"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0"/>
+        <div class="row" style="margin-bottom:7px">
+          <input type="text" id="probe-host" value="1.1.1.1" style="width:115px" />
+          <input type="number" id="probe-port" value="443" style="width:72px" />
+          <button class="btn btn-ghost btn-sm" id="btn-probe" onclick="runRadioProbe()">RTT Probe</button>
+        </div>
+        <div id="radio-probe-out" class="mono" style="color:var(--muted)">Measures DNS, TCP RTT &amp; RFC-3550 jitter.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>3GPP 5G NR PHY OFDM + QAM Channel Simulator</h2></div>
+      <div class="grid-3">
+        <div><label class="fld">SCS</label><select id="nr-scs"><option value="15">15 kHz</option><option value="30" selected>30 kHz (FR1)</option><option value="60">60 kHz</option></select></div>
+        <div><label class="fld">Bandwidth</label><select id="nr-bw"><option value="20">20 MHz</option><option value="40">40 MHz</option><option value="100" selected>100 MHz (n78)</option></select></div>
+        <div><label class="fld">Modulation</label><select id="nr-mod"><option>QPSK</option><option>16QAM</option><option selected>64QAM</option><option>256QAM</option></select></div>
+        <div><label class="fld">SNR (<span id="lbl-snr">22</span> dB)</label><input type="range" id="nr-snr" min="4" max="36" value="22" oninput="document.getElementById('lbl-snr').textContent=this.value"/></div>
+        <div><label class="fld">Multipath Taps (<span id="lbl-taps">3</span>)</label><input type="range" id="nr-taps" min="1" max="6" value="3" oninput="document.getElementById('lbl-taps').textContent=this.value"/></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-sm" onclick="runNrSim()" style="width:100%">Simulate Slot</button></div>
+      </div>
+      <div id="nr-sim-stats" style="margin-top:9px"></div>
+      <div class="grid-2" style="margin-top:9px">
+        <div><label class="fld">Equalized IQ Constellation</label><canvas class="plot" id="nr-const-canvas"></canvas></div>
+        <div><label class="fld">OFDM Power Spectral Density (dB)</label><canvas class="plot" id="nr-psd-canvas"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Android Bugreport Radio / CellInfoNr / eSIM Parser</h2></div>
+      <div class="row">
+        <input type="file" id="file-bugreport" accept=".zip,.txt,.log" />
+        <button class="btn btn-ghost btn-sm" onclick="uploadBugreport()">Parse Bugreport</button>
+      </div>
+      <div id="bugreport-out" class="mono" style="margin-top:7px;color:var(--muted)"></div>
+    </div>
+  </section>
+
+  <section id="view-crypto" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>HW AES-256-GCM / ChaCha20 Envelope</h2></div>
+        <div class="grid-2">
+          <div><label class="fld">Algorithm</label><select id="cr-alg"><option value="aes-256-gcm">AES-256-GCM</option><option value="chacha20-poly1305">ChaCha20-Poly1305</option></select></div>
+          <div><label class="fld">Passphrase</label><input type="text" id="cr-pass" value="ALT-Gemini-Vault-2026" /></div>
+        </div>
+        <div style="margin-top:7px"><label class="fld">Plaintext OR Base64 Envelope</label><textarea id="cr-text" rows="3">ALT Gemini offline case note verified.</textarea></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-sm" onclick="runCrypto('encrypt')">Encrypt</button>
+          <button class="btn btn-ghost btn-sm" onclick="runCrypto('decrypt')">Decrypt</button>
+        </div>
+        <div id="cr-out" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Defensive Decoder &amp; Multi-Hash</h2></div>
+        <div class="grid-2">
+          <div><label class="fld">Transform</label><select id="dec-op"><option value="b64_decode">Base64 Decode</option><option value="b64_encode">Base64 Encode</option><option value="hex_decode">Hex Decode</option><option value="hex_encode">Hex Encode</option><option value="url_decode">URL Decode</option><option value="url_encode">URL Encode</option><option value="zlib_decompress_hex">zlib Decompress (Hex)</option><option value="gzip_decompress_b64">gzip Decompress (B64)</option><option value="xor_known_key">Known-Key XOR</option><option value="multi_hash">Multi-Hash</option></select></div>
+          <div><label class="fld">XOR Key</label><input type="text" id="dec-key" placeholder="key or 0x42" /></div>
+        </div>
+        <div style="margin-top:7px"><label class="fld">Input</label><textarea id="dec-in" rows="3">QUxUIEdlbWluaSAtIE9mZmxpbmUgU3R1ZGlv</textarea></div>
+        <div class="row" style="margin-top:8px"><button class="btn btn-sm" onclick="runDecoder()">Run</button></div>
+        <div id="dec-out" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head"><h2>JWT Inspector</h2></div>
+        <textarea id="jwt-in" rows="3">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbHQtZ2VtaW5pIiwicm9sZSI6ImFuYWx5c3QiLCJpYXQiOjE3NjU0NzYwMDAsImV4cCI6MTkwMDAwMDAwMH0.sig</textarea>
+        <div class="row" style="margin-top:7px"><button class="btn btn-ghost btn-sm" onclick="runJwtInspect()">Inspect JWT</button></div>
+        <div id="jwt-out" style="margin-top:7px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>X.509 PEM Inspector</h2></div>
+        <textarea id="x509-in" rows="3" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+        <div class="row" style="margin-top:7px"><button class="btn btn-ghost btn-sm" onclick="runX509Inspect()">Parse Cert</button></div>
+        <div id="x509-out" style="margin-top:7px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Authorized PDF Decryptor</h2></div>
+        <input type="file" id="file-pdf-dec" accept=".pdf" />
+        <input type="password" id="pdf-dec-pass" placeholder="PDF password" style="margin-top:7px" />
+        <div class="row" style="margin-top:7px"><button class="btn btn-ghost btn-sm" onclick="runPdfDecrypt()">Decrypt PDF</button></div>
+        <div id="pdf-dec-out" style="margin-top:7px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-metadata" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Lossless Metadata Editor Studio (EXIF / GPS / PNG / PDF / ZIP)</h2></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-sm" onclick="loadMetaSample('jpeg')">Sample EXIF + GPS (.jpg)</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadMetaSample('png')">Demo PNG</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadMetaSample('apk')">Demo APK</button>
+      </div>
+      <div class="row">
+        <input type="file" id="file-meta" accept=".jpg,.jpeg,.png,.pdf,.zip,.apk" />
+        <button class="btn btn-ghost btn-sm" onclick="uploadMetaFile()">Inspect File</button>
+      </div>
+    </div>
+    <div id="meta-workspace"><div class="card">Load a sample or upload a file to inspect and strip GPS/metadata losslessly.</div></div>
+  </section>
+
+  <section id="view-editor" class="view">
+    <div class="banner b-ok"><b>Non-Destructive Chain of Custody:</b> Every edit writes a new derived copy with before/after SHA-256 hashes.</div>
+    <div class="card">
+      <div class="card-head"><h2>Interactive Binary Hex Viewer &amp; Byte Patcher</h2></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-ghost btn-sm" onclick="loadHex(0)">0x0</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadHex(0x1a0000)">0x1a0000</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadHex(0x700000)">0x700000</button>
+        <input type="text" id="hex-file" placeholder="(active binary)" style="width:175px" />
+        <input type="text" id="hex-off" value="0x1a0000" style="width:105px" />
+        <button class="btn btn-sm" onclick="loadHex(parseInt(document.getElementById('hex-off').value,0)||0, document.getElementById('hex-file').value)">Inspect</button>
+      </div>
+      <div id="hex-viewer" class="mono" style="overflow-x:auto;margin-bottom:8px">Select an offset to view raw bytes.</div>
+      <div class="grid-3">
+        <div><label class="fld">Patch Hex</label><input type="text" id="patch-hex" placeholder="de ad be ef" /></div>
+        <div><label class="fld">OR ASCII</label><input type="text" id="patch-ascii" placeholder="REDACTED" /></div>
+        <div><label class="fld">OR Zero Bytes</label><input type="number" id="patch-zero" value="0" min="0" /></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-amber btn-sm" onclick="applyHexPatch(false)">Save Patched Copy</button>
+        <button class="btn btn-sm" onclick="applyHexPatch(true)">Patch &amp; Re-Scan</button>
+      </div>
+      <div id="hex-patch-out" style="margin-top:8px"></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>GPU Image Redactor &amp; LSB Sanitizer</h2></div>
+        <div class="grid-2">
+          <div><label class="fld">Brightness (<span id="lbl-br">0</span>)</label><input type="range" id="ed-br" min="-0.6" max="0.6" step="0.05" value="0" oninput="document.getElementById('lbl-br').textContent=this.value"/></div>
+          <div><label class="fld">Contrast (<span id="lbl-ct">1</span>)</label><input type="range" id="ed-ct" min="0.4" max="2.5" step="0.1" value="1" oninput="document.getElementById('lbl-ct').textContent=this.value"/></div>
+          <div><label class="fld">Gamma (<span id="lbl-gm">1</span>)</label><input type="range" id="ed-gm" min="0.4" max="2.5" step="0.1" value="1" oninput="document.getElementById('lbl-gm').textContent=this.value"/></div>
+          <div><label class="fld">Sharpen (<span id="lbl-sh">0</span>)</label><input type="range" id="ed-sh" min="0" max="1.5" step="0.1" value="0" oninput="document.getElementById('lbl-sh').textContent=this.value"/></div>
+          <div><label class="fld">Redact</label><select id="ed-rmode"><option value="none">None</option><option value="blackout">Blackout</option><option value="pixelate" selected>Pixelate</option></select></div>
+          <div><label class="fld">Box (x,y,w,h)</label><input type="text" id="ed-rbox" value="190,75,84,74" /></div>
+          <div><label class="fld">LSB Action</label><select id="ed-lsb"><option value="keep">Keep</option><option value="scrub" selected>Scrub LSB</option><option value="embed">Embed</option></select></div>
+          <div><label class="fld">LSB Payload</label><input type="text" id="ed-lsb-msg" placeholder="CASE=ALT-2026" /></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label style="font-size:0.75rem"><input type="checkbox" id="ed-strip" checked /> Strip metadata</label>
+          <button class="btn btn-sm" onclick="applyImageEdit()">Apply Edit</button>
+        </div>
+        <div id="ed-img-preview" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>SQLite Working Copy &amp; Case Journal</h2></div>
+        <div class="row" style="margin-bottom:7px">
+          <input type="text" id="sql-find" value="ops-alerts@corp.local" style="flex:1" />
+          <input type="text" id="sql-repl" value="[REDACTED]" style="flex:1" />
+          <button class="btn btn-ghost btn-sm" onclick="runSqliteEdit('redact_text')">Redact</button>
+          <button class="btn btn-coral btn-sm" onclick="runSqliteEdit('vacuum')">VACUUM</button>
+        </div>
+        <textarea id="sql-custom" rows="2">INSERT INTO messages(timestamp,sender,recipient,body) VALUES('2026-12-11T23:40:00Z','analyst','case_log','ALT Gemini audit test');</textarea>
+        <div class="row" style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="runSqliteEdit('sql')">Run SQL</button></div>
+        <div id="sql-edit-out" style="margin-top:7px"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0"/>
+        <div class="grid-3" style="margin-bottom:6px">
+          <div><label class="fld">Case ID</label><input type="text" id="case-id" /></div>
+          <div><label class="fld">Title</label><input type="text" id="case-title" /></div>
+          <div><label class="fld">Analyst</label><input type="text" id="case-inv" /></div>
+        </div>
+        <textarea id="case-notes" rows="3"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn btn-sm" onclick="saveNotes()">Save Journal</button></div>
+        <div id="audit-log-box" style="margin-top:8px;max-height:140px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. INTERACTIVE TERMINAL GROUP (altsh) -->
+  <section id="view-terminal" class="view">
+    <div class="row" style="margin-bottom:8px">
+      <span class="qchip" onclick="runTermCmd('help')">help</span>
+      <span class="qchip" onclick="runTermCmd('sysinfo')">sysinfo</span>
+      <span class="qchip" onclick="runTermCmd('demo')">demo</span>
+      <span class="qchip" onclick="runTermCmd('ls')">ls</span>
+      <span class="qchip" onclick="runTermCmd('bininfo pe')">bininfo pe</span>
+      <span class="qchip" onclick="runTermCmd('yara')">yara</span>
+      <span class="qchip" onclick="runTermCmd('arfcn 632628')">arfcn 632628</span>
+      <span class="qchip" onclick="runTermCmd('correlate')">correlate</span>
+      <span class="qchip" onclick="runTermCmd('clear')">clear</span>
+    </div>
+    <div class="term-shell">
+      <div class="term-bar">
+        <span>altsh — ALT Gemini Offline Engineering Shell</span>
+        <div class="row">
+          <button class="btn btn-ghost btn-sm" onclick="copyTerm()">Copy</button>
+          <button class="btn btn-ghost btn-sm" onclick="runTermCmd('clear')">Clear</button>
+        </div>
+      </div>
+      <div class="term-out" id="term-out"><span class="term-cmd">ALT Gemini Shell (altsh) v3.5 — 100% Offline Ready</span>
+Type <span class="term-cmd">help</span> for commands, <span class="term-cmd">demo</span> to run full triage, or <span class="term-cmd">sysinfo</span> for hardware telemetry.
+</div>
+      <div class="term-input-row">
+        <span class="term-prompt">alt@gemini:~$</span>
+        <input type="text" id="term-in" placeholder="Enter command (help, sysinfo, bininfo pe, yara, hex 0x700000, arfcn 632628)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)" />
+        <button class="btn btn-sm" onclick="runTermCmd()">Run</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. OFFLINE AI GROUP -->
+  <section id="view-ai" class="view">
+    <div class="card">
+      <div class="card-head"><h2>Hybrid Offline AI Copilot (Instant Tools + Local GGUF LLM)</h2></div>
+      <div class="row" style="margin-bottom:8px">
+        <span class="qchip" onclick="sendAiChat('run demo')">run demo</span>
+        <span class="qchip" onclick="sendAiChat('correlate iocs')">correlate iocs</span>
+        <span class="qchip" onclick="sendAiChat('inspect pe')">inspect pe</span>
+        <span class="qchip" onclick="sendAiChat('pcap scenario')">pcap scenario</span>
+        <span class="qchip" onclick="sendAiChat('arfcn 632628')">arfcn 632628</span>
+        <span class="qchip" onclick="sendAiChat('simulate 5g 256qam')">5g 256qam</span>
+        <span class="qchip" onclick="sendAiChat('strip gps')">strip gps</span>
+        <span class="qchip" onclick="sendAiChat('help')">help</span>
+      </div>
+      <div class="chat-box" id="ai-chat-box">
+        <div class="msg msg-a"><b>ALT Gemini Offline Copilot Ready (&lt;2 ms):</b> Executes workspace tools directly, correlates IOCs across all modules, and augments with your loaded local <span class="mono">.gguf</span> model automatically.</div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label style="font-size:0.74rem"><input type="checkbox" id="ai-ctx" checked /> Attach Context</label>
+        <select id="ai-mode" style="width:auto;padding:4px 7px"><option value="copilot" selected>Hybrid Copilot</option><option value="raw_gguf">Raw GGUF Only</option></select>
+        <input type="number" id="ai-maxtok" value="160" min="16" max="512" style="width:66px" title="Max tokens"/>
+        <input type="number" id="ai-temp" value="0.4" step="0.1" min="0" max="1.5" style="width:58px" title="Temperature"/>
+      </div>
+      <div class="row">
+        <input type="text" id="ai-prompt" placeholder="Ask ALT Gemini or execute any workflow..." style="flex:1" onkeydown="if(event.key==='Enter')sendAiChat()" />
+        <button class="btn btn-ai btn-sm" id="btn-ai-send" onclick="sendAiChat()">Send</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Local GGUF Models</h2></div>
+        <div id="ai-status-banner" class="banner b-info">Checking local GGUF engine...</div>
+        <div id="ai-local-list" style="margin-bottom:8px"></div>
+        <div class="row">
+          <button class="btn btn-ghost btn-sm" onclick="refreshAiStatus()">Rescan</button>
+          <button class="btn btn-ghost btn-sm" onclick="createSelfTestGguf()">Create Test GGUF</button>
+          <button class="btn btn-coral btn-sm" onclick="unloadModel()">Unload</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Open-Weights Model Hub (100% Offline After Download)</h2></div>
+        <div id="ai-dl-progress" style="margin-bottom:7px"></div>
+        <div id="ai-catalog-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Global Slide-Up Copilot Sheet -->
+<div id="copilot-sheet">
+  <div class="card-head" style="margin-bottom:7px">
+    <span style="font-weight:700;color:var(--ai);font-size:0.84rem">ALT Gemini Quick Copilot</span>
+    <button class="btn btn-ghost btn-sm" onclick="toggleCopilot()">✕</button>
+  </div>
+  <div class="row" style="margin-bottom:6px">
+    <span class="qchip" onclick="sendDrawerCopilot('run demo')">demo</span>
+    <span class="qchip" onclick="sendDrawerCopilot('correlate iocs')">correlate</span>
+    <span class="qchip" onclick="sendDrawerCopilot('inspect pe')">pe</span>
+    <span class="qchip" onclick="sendDrawerCopilot('arfcn 632628')">n78</span>
+  </div>
+  <div class="chat-box" id="drawer-chat-box" style="min-height:150px;max-height:260px;flex:1">
+    <div class="msg msg-a">Instant offline command &amp; DFIR reasoning from any screen.</div>
+  </div>
+  <div class="row">
+    <input type="text" id="drawer-prompt" placeholder="Command or question..." style="flex:1" onkeydown="if(event.key==='Enter')sendDrawerCopilot()" />
+    <button class="btn btn-ai btn-sm" onclick="sendDrawerCopilot()">Go</button>
+  </div>
+</div>
+
+<!-- Flagship Flat Bottom Navigation Bar -->
+<nav class="bottom-nav">
+  <button class="bnav-btn active" id="nav-work" onclick="selectGroup('work')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Workspace</span>
+  </button>
+  <button class="bnav-btn" id="nav-lab" onclick="selectGroup('lab')">
+    <svg viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+    <span>Forensics</span>
+  </button>
+  <button class="bnav-btn" id="nav-net" onclick="selectGroup('net')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+    <span>5G &amp; Net</span>
+  </button>
+  <button class="bnav-btn" id="nav-term" onclick="selectGroup('term')">
+    <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    <span>Terminal</span>
+  </button>
+  <button class="bnav-btn" id="nav-ai" onclick="selectGroup('ai')">
+    <svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>
+    <span>Offline AI</span>
+  </button>
+</nav>
+
+<script>
+const IS_NATIVE_APK = typeof window.AltGeminiNative !== "undefined";
+const GROUPS = {
+  work: [
+    { id: "hub", label: "Case Hub" },
+    { id: "vault", label: "Vault" },
+    { id: "timeline", label: "Timeline" },
+    { id: "diff", label: "Diff" },
+    { id: "playbook", label: "Playbook" }
+  ],
+  lab: [
+    { id: "disk", label: "GPU Carver" },
+    { id: "binary", label: "Binary Lab" },
+    { id: "yara", label: "YARA Rules" },
+    { id: "image", label: "Image Stego" },
+    { id: "sqlite", label: "SQLite" },
+    { id: "apk", label: "APK Triage" }
+  ],
+  net: [
+    { id: "pcap", label: "PCAP & JA3" },
+    { id: "radio", label: "5G & eSIM" },
+    { id: "crypto", label: "Crypto" },
+    { id: "metadata", label: "Metadata" },
+    { id: "editor", label: "Hex & Edit" }
+  ],
+  term: [{ id: "terminal", label: "altsh Shell" }],
+  ai: [{ id: "ai", label: "Offline Copilot" }]
+};
+
+let CUR_GROUP = "work";
+let CUR_VIEW = "hub";
+let CURRENT_META = null;
+let LAST_TIMELINE = [];
+let VAULT_FILES = [];
+let TERM_HIST = [];
+let TERM_IDX = -1;
+
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+// --- Unified Dual-Mode Transport (Native Android APK JS Bridge OR FastAPI HTTP) ---
+async function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || "");
+      resolve(res.includes(",") ? res.split(",", 2)[1] : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function apiJson(path, opts = {}) {
+  const method = (opts.method || "GET").toUpperCase();
+  if (IS_NATIVE_APK) {
+    let bodyStr = "";
+    const hdrs = opts.headers || {};
+    if (opts.file) {
+      bodyStr = await fileToBase64(opts.file);
+      hdrs["X-Base64-Body"] = "1";
+      hdrs["X-Filename"] = hdrs["X-Filename"] || opts.file.name;
+    } else if (opts.json !== undefined) {
+      bodyStr = JSON.stringify(opts.json);
+    } else if (typeof opts.body === "string") {
+      bodyStr = opts.body;
+    }
+    const raw = window.AltGeminiNative.request(method, path, JSON.stringify(hdrs), bodyStr);
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.__error) throw new Error(parsed.__error);
+    return parsed;
+  }
+  const fetchOpts = { method, headers: { ...(opts.headers || {}) } };
+  if (opts.file) {
+    fetchOpts.headers["X-Filename"] = fetchOpts.headers["X-Filename"] || opts.file.name;
+    fetchOpts.body = opts.file;
+  } else if (opts.json !== undefined) {
+    fetchOpts.headers["Content-Type"] = "application/json";
+    fetchOpts.body = JSON.stringify(opts.json);
+  }
+  const r = await fetch(path, fetchOpts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.detail || ("HTTP " + r.status));
+  return d;
+}
+
+async function exportReport(fmt) {
+  const extMap = { html: "dfir_case_report.html", md: "dfir_case_report.md", json: "dfir_case_bundle.json" };
+  const path = "/api/editor/report." + fmt;
+  if (IS_NATIVE_APK) {
+    const res = window.AltGeminiNative.exportReport(fmt, extMap[fmt]);
+    alert(res);
+    return;
+  }
+  window.open(path, "_blank");
+}
+
+function selectGroup(group, viewId) {
+  CUR_GROUP = group;
+  document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("active"));
+  const nb = document.getElementById("nav-" + group);
+  if (nb) nb.classList.add("active");
+  const items = GROUPS[group] || [];
+  const bar = document.getElementById("subnav-bar");
+  if (items.length <= 1) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+  } else {
+    bar.classList.remove("hidden");
+    bar.innerHTML = items.map(it => `<button class="sub-pill" id="sp-${it.id}" onclick="showView('${it.id}')">${it.label}</button>`).join("");
+  }
+  showView(viewId || items[0].id);
+}
+
+function go(group, viewId) { selectGroup(group, viewId); }
+
+function showView(id) {
+  CUR_VIEW = id;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  const v = document.getElementById("view-" + id);
+  if (v) v.classList.add("active");
+  document.querySelectorAll(".sub-pill").forEach(p => p.classList.remove("active"));
+  const sp = document.getElementById("sp-" + id);
+  if (sp) sp.classList.add("active");
+
+  if (id === "hub" || id === "vault") refreshHub();
+  if (id === "timeline") refreshTimeline();
+  if (id === "diff") populateDiffSelectors();
+  if (id === "yara") populateYaraSelector();
+  if (id === "playbook") loadPlaybook();
+  if (id === "editor") loadJournal();
+  if (id === "radio") { refreshRadio(); runNrSim(); runArfcnDecode(); }
+  if (id === "ai") refreshAiStatus();
+  if (id === "terminal") setTimeout(() => document.getElementById("term-in").focus(), 40);
+}
+
+function toggleCopilot() { document.getElementById("copilot-sheet").classList.toggle("open"); }
+
+function openHexAt(offset, filePath) {
+  go("net", "editor");
+  if (filePath) document.getElementById("hex-file").value = filePath;
+  loadHex(offset, filePath || "");
+}
+
+async function openBinaryFromPath(filePath) {
+  go("lab", "binary");
+  try {
+    const d = await apiJson("/api/binary/inspect-path", { method: "POST", json: { path: filePath } });
+    renderBinary(d);
+  } catch (e) { alert(e.message); }
+}
+
+// --- Hardware Telemetry ---
+async function refreshTelemetry() {
+  try {
+    const d = await apiJson("/api/status");
+    if (IS_NATIVE_APK) document.getElementById("mode-sub").textContent = "NATIVE ANDROID APK · OFFLINE";
+    const cl = (d.telemetry && d.telemetry.cpu_clusters) || {}, th = (d.telemetry && d.telemetry.thermals) || {}, mem = (d.telemetry && d.telemetry.memory) || {};
+    const gpu = (d.gpu && d.gpu.renderer) || "ARM64 ART";
+    document.getElementById("telemetry-bar").innerHTML = `
+      <span class="chip-stat"><b>${esc(gpu)}</b></span>
+      <span class="chip-stat">CPU <b>${cl.big_avg_mhz ?? cl.cores ?? "?"}</b></span>
+      <span class="chip-stat">RAM <b>${mem.ram_available_gb ?? "?"}/${mem.ram_total_gb ?? "?"} GB</b></span>
+      <span class="chip-stat">Temp <b>${th.cpu_max_c ?? "OK"}</b></span>`;
+  } catch (e) {}
+}
+refreshTelemetry(); setInterval(refreshTelemetry, 7000);
+
+// --- Hub, Vault, Diff, Playbook ---
+async function refreshHub() {
+  try {
+    const [corr, vault] = await Promise.all([apiJson("/api/case/correlate"), apiJson("/api/case/vault")]);
+    VAULT_FILES = vault.files || [];
+    renderHubCorrelation(corr);
+    renderHubVault(vault);
+  } catch (e) {}
+}
+
+function renderHubCorrelation(c) {
+  const rCol = c.case_risk_score >= 60 ? "var(--coral)" : (c.case_risk_score >= 25 ? "var(--amber)" : "var(--mint)");
+  let html = `<div class="grid-3">
+    <div class="kpi"><div class="k">Case Risk</div><div class="v" style="color:${rCol}">${c.case_risk_score}/100</div><div class="s">${c.critical_count} crit · ${c.warning_count} warn</div></div>
+    <div class="kpi"><div class="k">IOC Links</div><div class="v" style="color:var(--accent)">${c.correlated_links.length}</div><div class="s">${c.all_iocs.length} tracked IOCs</div></div>
+    <div class="kpi"><div class="k">Modules Active</div><div class="v">${c.modules_loaded.length}/7</div><div class="s">${esc(c.modules_loaded.join(", ") || "Ready")}</div></div>
+  </div>`;
+  if (c.correlated_links.length) {
+    html += `<div style="margin-top:10px"><table><tr><th>Correlated IOC</th><th>Kind</th><th>Modules</th></tr>${c.correlated_links.map(l=>`<tr><td class="mono" style="color:var(--accent)"><b>${esc(l.indicator)}</b></td><td><span class="tag">${esc(l.kind)}</span></td><td>${esc(l.sources.join(" ↔ "))}</td></tr>`).join("")}</table></div>`;
+  }
+  if (c.findings.length) {
+    html += `<div style="margin-top:9px">${c.findings.slice(0,7).map(f=>`<div class="banner ${f.severity==='critical'?'b-err':'b-warn'}" style="margin-bottom:6px"><b>[${esc(f.module)}]</b> ${esc(f.detail)}</div>`).join("")}</div>`;
+  } else {
+    html += `<div class="banner b-info" style="margin-top:9px">Tap <b>Run Demo</b> above or open <b>Terminal</b> (<span class="mono">demo</span>) to execute the full offline DFIR, Binary, PCAP &amp; 5G pipeline.</div>`;
+  }
+  document.getElementById("hub-corr-box").innerHTML = html;
+}
+
+function renderHubVault(v) {
+  if (!v.files || !v.files.length) { document.getElementById("hub-vault-box").innerHTML = `<div class="mono" style="color:var(--muted)">No files in vault yet.</div>`; return; }
+  document.getElementById("hub-vault-box").innerHTML = `<div class="mono" style="color:var(--muted);margin-bottom:6px">${v.total_files} files (${v.derived_count} derived)</div>
+    <table><tr><th>Bucket</th><th>File</th><th>Size</th><th>Actions</th></tr>
+    ${v.files.slice(0,35).map(f=>`<tr>
+      <td><span class="tag">${esc(f.category)}</span></td>
+      <td class="mono">${esc(f.filename)}</td>
+      <td class="mono">${f.size_kb} KB</td>
+      <td class="row">
+        <button class="btn btn-ghost btn-sm" onclick="openBinaryFromPath('${esc(f.path)}')">Bin</button>
+        <button class="btn btn-ghost btn-sm" onclick="openHexAt(0,'${esc(f.path)}')">Hex</button>
+        ${f.download_url && !IS_NATIVE_APK ? `<a class="btn btn-ghost btn-sm" href="${esc(f.download_url)}" download>DL</a>` : ""}
+      </td></tr>`).join("")}</table>`;
+}
+
+async function pruneDerived() {
+  const d = await apiJson("/api/case/vault/cleanup", { method: "POST", json: { keep_latest: 8 } });
+  alert(`Pruned ${d.removed} derived files (kept ${d.kept}).`);
+  refreshHub();
+}
+
+async function populateDiffSelectors() {
+  await refreshHub();
+  const opts = VAULT_FILES.map(f => `<option value="${esc(f.path)}">[${esc(f.category)}] ${esc(f.filename)} (${f.size_kb} KB)</option>`).join("");
+  document.getElementById("diff-a").innerHTML = opts;
+  document.getElementById("diff-b").innerHTML = opts;
+  if (VAULT_FILES.length > 1) document.getElementById("diff-b").selectedIndex = 1;
+}
+
+async function runDiff() {
+  const a = document.getElementById("diff-a").value, b = document.getElementById("diff-b").value;
+  try {
+    const d = await apiJson("/api/diff", { method: "POST", json: { file_a: a, file_b: b } });
+    document.getElementById("diff-output").innerHTML = `
+      <div class="grid-3" style="margin-bottom:10px">
+        <div class="kpi"><div class="k">Similarity</div><div class="v" style="color:${d.identical?'var(--mint)':'var(--amber)'}">${d.similarity_pct}%</div><div class="s">${d.identical?'IDENTICAL':'MODIFIED'}</div></div>
+        <div class="kpi"><div class="k">Diff Bytes / Size Δ</div><div class="v">${d.bytes_different}</div><div class="s">Size Δ: ${d.size_delta_bytes} B</div></div>
+        <div class="kpi"><div class="k">Entropy Δ</div><div class="v">${d.entropy_delta}</div><div class="s">${d.file_a.entropy} → ${d.file_b.entropy}</div></div>
+      </div>
+      <div class="card"><h2>SHA-256 Chain Comparison</h2>
+        <div class="mono"><b>A (${esc(d.file_a.filename)}):</b> ${d.file_a.sha256}</div>
+        <div class="mono" style="margin-top:4px"><b>B (${esc(d.file_b.filename)}):</b> ${d.file_b.sha256}</div>
+        ${d.diff_windows.length ? `<table style="margin-top:9px"><tr><th>Offset</th><th>File A (Hex)</th><th>File B (Hex)</th></tr>${d.diff_windows.map(w=>`<tr><td class="mono" style="color:var(--accent)">${w.offset}</td><td class="mono">${w.a_hex}</td><td class="mono" style="color:var(--amber)">${w.b_hex}</td></tr>`).join("")}</table>` : ""}
+      </div>`;
+  } catch (e) { alert(e.message); }
+}
+
+async function populateYaraSelector() {
+  await refreshHub();
+  document.getElementById("yara-file").innerHTML = VAULT_FILES.map(f => `<option value="${esc(f.path)}">[${esc(f.category)}] ${esc(f.filename)}</option>`).join("");
+}
+
+function renderYara(d) {
+  document.getElementById("yara-output").innerHTML = `
+    <div class="grid-3" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">Rules Matched</div><div class="v" style="color:${d.matched_rules?'var(--coral)':'var(--mint)'}">${d.matched_rules} / ${d.rules_evaluated}</div><div class="s">${esc(d.filename)}</div></div>
+      <div class="kpi"><div class="k">Max Entropy</div><div class="v">${d.max_block_entropy}</div><div class="s">${esc(d.gpu_backend)}</div></div>
+      <div class="kpi"><div class="k">Scan Speed</div><div class="v">${d.elapsed_ms} ms</div><div class="s">${d.size_bytes} B</div></div>
+    </div>
+    <div class="card"><h2>Matched Rules</h2>${d.hits.length ? `<table><tr><th>Rule</th><th>Sev</th><th>Hits</th><th>Offsets</th><th>Preview</th></tr>${d.hits.map(h=>`<tr><td class="mono"><b>${esc(h.rule)}</b></td><td><span class="tag ${h.severity==='critical'||h.severity==='high'?'tag-err':'tag-warn'}">${esc(h.severity)}</span></td><td>${h.count}</td><td class="mono">${esc(h.offsets.slice(0,3).join(", "))}</td><td class="mono">${esc(h.preview)}</td></tr>`).join("")}</table>` : "<div class='banner b-ok'>No matching signatures found.</div>"}</div>`;
+}
+
+async function runYaraVault() {
+  try {
+    const d = await apiJson("/api/yara/scan", { method: "POST", json: { path: document.getElementById("yara-file").value, custom_pattern: document.getElementById("yara-custom").value } });
+    renderYara(d);
+  } catch (e) { alert(e.message); }
+}
+async function runYaraUpload() {
+  const inp = document.getElementById("file-yara"); if (!inp.files.length) return alert("Select a file.");
+  try {
+    const d = await apiJson("/api/yara/scan", { method: "POST", file: inp.files[0], headers: { "X-Yara-Pattern": document.getElementById("yara-custom").value } });
+    renderYara(d);
+  } catch (e) { alert(e.message); }
+}
+
+async function loadPlaybook() {
+  try {
+    const p = await apiJson("/api/playbook");
+    document.getElementById("playbook-output").innerHTML = `
+      <div class="card"><h2>Incident Response &amp; DFIR Triage Checklist</h2>${p.triage_checklist.map(x=>`<div class="mono" style="padding:4px 0;border-bottom:1px solid var(--border)">${esc(x)}</div>`).join("")}</div>
+      <div class="grid-2">
+        <div class="card"><h2>File Magic Bytes Reference</h2><table><tr><th>Format</th><th>Magic Hex</th><th>Notes</th></tr>${p.magic_signatures.map(m=>`<tr><td><b>${esc(m.format)}</b></td><td class="mono" style="color:var(--accent)">${esc(m.hex)}</td><td>${esc(m.notes)}</td></tr>`).join("")}</table></div>
+        <div class="card"><h2>3GPP 5G NR Bands Reference</h2><table><tr><th>Band</th><th>Freq</th><th>Duplex</th></tr>${p.nr_5g_bands.map(b=>`<tr><td><b>${esc(b.band)}</b></td><td class="mono">${esc(b.freq)}</td><td><span class="tag">${esc(b.duplex)}</span></td></tr>`).join("")}</table></div>
+      </div>`;
+  } catch (e) {}
+}
+
+// --- Core DFIR Renderers ---
+function drawEntropyChart(profile) {
+  const cv = document.getElementById("entropy-canvas"); if (!cv || !profile || !profile.length) return;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 560, h = 175;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+  const ty = h - (7.75 / 8.0) * (h - 20) - 10;
+  ctx.strokeStyle = "rgba(232,99,107,0.55)"; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(w, ty); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath();
+  profile.forEach((p, i) => {
+    const x = (i / Math.max(profile.length - 1, 1)) * w, y = h - (p.entropy / 8.0) * (h - 20) - 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#58b4e8"; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function renderDisk(d) {
+  const ge = d.gpu_entropy || {}, coc = d.chain_of_custody || {};
+  let html = `<div class="grid-3" style="margin-bottom:10px">
+    <div class="kpi"><div class="k">Entropy Speed</div><div class="v" style="color:var(--accent)">${ge.throughput_mb_s} MB/s</div><div class="s">${ge.elapsed_ms} ms</div></div>
+    <div class="kpi"><div class="k">Carved Files</div><div class="v" style="color:var(--mint)">${d.carving.total_carved}</div><div class="s">${d.carving.elapsed_ms} ms</div></div>
+    <div class="kpi"><div class="k">Hidden Regions</div><div class="v" style="color:var(--coral)">${d.hidden_containers.length}</div><div class="s">${coc.sha256.slice(0,14)}...</div></div></div>
+    <div class="card"><h2>4 KB Block Entropy Map</h2><canvas class="plot" id="entropy-canvas"></canvas></div>`;
+  if (d.hidden_containers.length) html += `<div class="card"><h2>High-Entropy Regions</h2>${d.hidden_containers.map(hc => `<div class="banner ${hc.in_unallocated_space?'b-err':'b-warn'} row" style="justify-content:space-between"><span><b>${esc(hc.classification)}</b> @ <span class="mono">0x${hc.offset.toString(16)}</span> (${(hc.size_bytes/1024).toFixed(0)} KB, H=${hc.avg_entropy})</span><button class="btn btn-ghost btn-sm" onclick="openHexAt(${hc.offset})">Hex</button></div>`).join("")}</div>`;
+  html += `<div class="card"><h2>Carved Artifacts</h2><table><tr><th>Type</th><th>Offset</th><th>Size</th><th>Action</th></tr>${d.carving.artifacts.map(a=>`<tr><td><b>${esc(a.type)}</b></td><td class="mono">0x${a.offset.toString(16)}</td><td class="mono">${(a.size_bytes/1024).toFixed(1)} KB</td><td class="row"><button class="btn btn-ghost btn-sm" onclick="openHexAt(${a.offset})">Hex</button>${a.saved_path && (a.type==="ELF"||a.type==="DEX") ? `<button class="btn btn-ghost btn-sm" onclick="openBinaryFromPath('${esc(a.saved_path)}')">Inspect</button>` : ""}</td></tr>`).join("")}</table></div>`;
+  document.getElementById("disk-output").innerHTML = html;
+  setTimeout(() => drawEntropyChart(ge.profile), 25);
+}
+
+function renderImage(d) {
+  const st = d.steganography || {}, pr = d.previews || {};
+  document.getElementById("image-output").innerHTML = `
+    <div class="banner ${st.stego_detected?'b-err':'b-ok'}"><b>LSB Stego:</b> ${st.stego_detected?'DETECTED':'Clean'} ${st.extracted_lsb_payload?`— <span class="mono">${esc(st.extracted_lsb_payload)}</span>`:""}</div>
+    <div class="grid-3">
+      ${pr.original_uri?`<div class="card"><h2>Original</h2><img class="forensic" src="${pr.original_uri}"/></div>`:""}
+      ${pr.lsb_plane_uri?`<div class="card"><h2>LSB Bit Plane</h2><img class="forensic" src="${pr.lsb_plane_uri}"/></div>`:""}
+      ${pr.noise_heatmap_uri?`<div class="card"><h2>Noise Heatmap</h2><img class="forensic" src="${pr.noise_heatmap_uri}"/></div>`:""}
+    </div>`;
+}
+
+function renderSqlite(d) {
+  document.getElementById("sqlite-output").innerHTML = `
+    <div class="grid-3" style="margin-bottom:10px"><div class="kpi"><div class="k">Pages / Freelist</div><div class="v">${d.header.page_count}/${d.header.freelist_pages}</div></div>
+      <div class="kpi"><div class="k">WAL Frames</div><div class="v">${d.wal.frames||0}</div></div>
+      <div class="kpi"><div class="k">Recovered Deleted</div><div class="v" style="color:var(--coral)">${d.recovered_deleted_count}</div></div></div>
+    <div class="card"><h2>Recovered Deleted / Freelist / WAL Records</h2><table><tr><th>Source</th><th>Pg</th><th>Text</th></tr>${d.recovered_deleted.slice(0,25).map(r=>`<tr><td class="mono" style="color:var(--coral)">${esc(r.source)}</td><td>${r.page}</td><td class="mono">${esc(r.text)}</td></tr>`).join("")}</table></div>`;
+}
+
+function renderApk(d) {
+  const iocs = d.iocs || { urls: [], ips: [], suspicious_apis: [] };
+  document.getElementById("apk-output").innerHTML = `
+    <div class="grid-3" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">Risk Score</div><div class="v" style="color:${d.risk_score>=50?'var(--coral)':'var(--mint)'}">${d.risk_score}/100</div><div class="s">${esc(d.filename)}</div></div>
+      <div class="kpi"><div class="k">Perms / Certs</div><div class="v">${d.permissions.length} / ${(d.certificates||[]).length}</div><div class="s">DEX ${(d.dex_files||[]).length} · .so ${(d.native_libs||[]).length}</div></div>
+      <div class="kpi"><div class="k">IOCs / APIs</div><div class="v">${iocs.urls.length+iocs.ips.length} / ${iocs.suspicious_apis.length}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><h2>Permissions</h2><div class="row">${d.permissions.map(p=>`<span class="tag ${/SMS|AUDIO|CAMERA|BOOT|LOCATION/.test(p)?'tag-err':''}">${esc(p.replace('android.permission.',''))}</span>`).join("")||"<span class='mono'>None</span>"}</div></div>
+      <div class="card"><h2>IOCs &amp; APIs</h2><div class="mono"><b>URLs:</b> ${esc(iocs.urls.slice(0,6).join(", ")||"None")}</div><div class="mono" style="margin-top:4px"><b>IPs:</b> ${esc(iocs.ips.slice(0,8).join(", ")||"None")}</div><div class="mono" style="margin-top:4px"><b>APIs:</b> ${esc(iocs.suspicious_apis.join(", ")||"None")}</div></div>
+    </div>
+    <div class="card"><h2>APK Entries by Entropy</h2><table><tr><th>Entry</th><th>Size</th><th>Max H</th><th>Status</th></tr>${d.entries_by_entropy.map(e=>`<tr><td class="mono">${esc(e.name)}</td><td class="mono">${(e.size_bytes/1024).toFixed(1)} KB</td><td>${e.max_block_entropy}</td><td>${e.packed_suspect?'<span class="tag tag-err">PACKED</span>':'<span class="tag">Normal</span>'}</td></tr>`).join("")}</table></div>`;
+}
+
+function renderTimeline(events) {
+  LAST_TIMELINE = events || [];
+  const flt = (document.getElementById("tl-filter") || {}).value || "all";
+  const shown = LAST_TIMELINE.filter(e => flt === "all" || (flt === "critical" ? e.severity === "critical" : (e.severity === "critical" || e.severity === "warning")));
+  document.getElementById("timeline-output").innerHTML = `<div class="card"><h2>Events (${shown.length}/${LAST_TIMELINE.length})</h2><table><tr><th>Time</th><th>Sev</th><th>Source</th><th>Finding</th></tr>${shown.map(e=>`<tr><td class="mono">${esc(e.timestamp)}</td><td><span class="tag ${e.severity==='critical'?'tag-err':(e.severity==='warning'?'tag-warn':'')}">${esc(e.severity||'info')}</span></td><td><b>${esc(e.source)}</b></td><td class="mono">${esc(e.summary)}</td></tr>`).join("")}</table></div>`;
+}
+async function refreshTimeline() { const d = await apiJson("/api/timeline"); renderTimeline(d.events || []); }
+async function addTimelineEvent() {
+  const sum = document.getElementById("tl-sum").value.trim(); if (!sum) return alert("Enter summary.");
+  await apiJson("/api/editor/journal", { method:"POST", json: { add_event: { timestamp: document.getElementById("tl-ts").value, severity: document.getElementById("tl-sev").value, summary: sum } } });
+  document.getElementById("tl-sum").value = ""; refreshTimeline();
+}
+
+async function runDemo() {
+  const b = document.getElementById("btn-demo"); b.disabled = true; b.textContent = "Running...";
+  try {
+    const d = await apiJson("/api/demo/run?cpu_compare=false", { method: "POST" });
+    renderDisk(d.carve); renderImage(d.image); renderSqlite(d.sqlite); renderApk(d.apk); renderTimeline(d.timeline);
+    refreshHub();
+  } catch (e) { alert(e.message); }
+  finally { b.disabled = false; b.textContent = "Run Demo"; }
+}
+
+async function uploadEvidence(kind, inputId) {
+  const inp = document.getElementById(inputId); if (!inp.files.length) return alert("Select a file.");
+  try {
+    const d = await apiJson("/api/analyze/" + kind, { method: "POST", file: inp.files[0] });
+    if (kind==="binary") renderDisk(d); if (kind==="image") renderImage(d); if (kind==="sqlite") renderSqlite(d); if (kind==="apk") renderApk(d);
+    refreshTimeline(); refreshHub();
+  } catch (e) { alert(e.message); }
+}
+
+// --- Binary Inspector ---
+function renderBinary(d) {
+  const hard = d.hardening || {}, si = d.strings_and_iocs || {}, caps = d.api_capabilities || {};
+  const pills = Object.entries(hard).map(([k,v])=>`<span class="tag ${v?'tag-ok':'tag-err'}">${esc(k)}: ${v?'ON':'OFF'}</span>`).join(" ");
+  document.getElementById("binary-output").innerHTML = `
+    <div class="grid-3" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">Format / Arch</div><div class="v" style="color:var(--accent)">${esc(d.format)} (${d.bits||'?'}b)</div><div class="s">${esc(d.arch)}</div></div>
+      <div class="kpi"><div class="k">Risk / Max H</div><div class="v" style="color:${d.risk_score>=50?'var(--coral)':'var(--mint)'}">${d.risk_score}/100</div><div class="s">H=${d.max_block_entropy}</div></div>
+      <div class="kpi"><div class="k">Entry / Imphash</div><div class="v mono" style="font-size:0.84rem">${esc(d.entry_point)}</div><div class="s">${d.imphash ? d.imphash.slice(0,18)+'...' : d.size_bytes+' B'}</div></div>
+    </div>
+    <div class="card"><div class="card-head"><h2>Hardening &amp; Alerts (${esc(d.filename)})</h2><button class="btn btn-ghost btn-sm" onclick="openHexAt(0,'${esc(d.file)}')">Hex</button></div>
+      <div class="row" style="margin-bottom:8px">${pills}</div>
+      ${(d.warnings||[]).map(w=>`<div class="banner b-warn" style="margin-bottom:5px">${esc(w)}</div>`).join("")||"<div class='banner b-ok'>No structural warnings.</div>"}
+    </div>
+    <div class="card"><h2>Sections (${(d.sections||[]).length})</h2><table><tr><th>Name</th><th>Offset</th><th>Size</th><th>Flags</th><th>Entropy</th></tr>${(d.sections||[]).map(s=>`<tr><td class="mono"><b>${esc(s.name)}</b></td><td class="mono">${esc(s.offset)}</td><td class="mono">${s.size}</td><td class="mono">${esc(s.flags)}</td><td style="color:${s.suspicious?'var(--coral)':'var(--mint)'}"><b>${s.entropy}</b></td></tr>`).join("")}</table></div>
+    <div class="grid-2">
+      <div class="card"><h2>Libraries &amp; Imports</h2><div class="mono"><b>Libs:</b> ${esc((d.libraries||[]).join(", ")||"None")}</div><div class="mono" style="margin-top:4px"><b>Caps:</b> ${Object.entries(caps).map(([k,v])=>`${k}[${v.join(",")}]`).join(" | ")||"None"}</div><div class="mono" style="margin-top:5px;color:var(--muted)">${esc((d.imports||[]).slice(0,25).join(", ")||"None")}</div></div>
+      <div class="card"><h2>Extracted Strings &amp; IOCs</h2><div class="mono"><b>URLs:</b> ${esc((si.urls||[]).join(", ")||"None")}</div><div class="mono" style="margin-top:4px"><b>IPs:</b> ${esc((si.ips||[]).join(", ")||"None")}</div><div class="mono" style="margin-top:5px;color:var(--muted)">${esc((si.sample_strings||[]).slice(0,16).join(" | "))}</div></div>
+    </div>`;
+}
+async function loadSampleBinary(kind) { try { renderBinary(await apiJson("/api/binary/sample?kind="+kind, {method:"POST"})); refreshHub(); } catch(e){alert(e.message);} }
+async function uploadBinaryInspect() { const inp=document.getElementById("file-bin-inspect"); if(!inp.files.length) return alert("Select file."); try { renderBinary(await apiJson("/api/binary/inspect", {method:"POST", file:inp.files[0]})); refreshHub(); } catch(e){alert(e.message);} }
+
+// --- PCAP ---
+function renderPcap(d, dl, hex) {
+  let html = dl && !IS_NATIVE_APK ? `<div class="banner b-ok"><a class="btn btn-ghost btn-sm" href="${dl}" download>Download .pcap</a></div>` : "";
+  if (hex) html += `<div class="card"><h2>Crafted Frame Hex</h2><div class="mono" style="word-break:break-all;color:var(--accent)">${esc(hex)}</div></div>`;
+  if (d) {
+    html += `<div class="grid-3" style="margin-bottom:10px"><div class="kpi"><div class="k">Packets / Flows</div><div class="v">${d.total_packets} / ${(d.flow_summary||[]).length}</div></div><div class="kpi"><div class="k">TLS JA3 / HTTP</div><div class="v" style="color:var(--accent)">${(d.tls_sessions||[]).length} / ${(d.http_messages||[]).length}</div></div><div class="kpi"><div class="k">Beacons / DNS</div><div class="v" style="color:${(d.beacon_alerts.length+d.dns_tunnel_alerts.length)?'var(--coral)':'var(--mint)'}">${d.beacon_alerts.length} / ${d.dns_tunnel_alerts.length}</div></div></div>`;
+    if ((d.tls_sessions||[]).length) html += `<div class="card"><h2>TLS ClientHello SNI &amp; JA3</h2><table><tr><th>Pkt</th><th>Dst</th><th>SNI</th><th>JA3 MD5</th></tr>${d.tls_sessions.map(t=>`<tr><td>${t.packet}</td><td class="mono">${esc(t.dst)}</td><td><b>${esc(t.sni)}</b></td><td class="mono" style="color:var(--accent)">${esc(t.ja3_hash)}</td></tr>`).join("")}</table></div>`;
+    if ((d.tcp_streams||[]).length) html += `<div class="card"><h2>Reassembled TCP Streams</h2>${d.tcp_streams.slice(0,6).map(s=>`<div class="banner"><div class="mono" style="color:var(--accent)"><b>${esc(s.stream)}</b> (${s.segments} segs, ${s.total_payload_bytes} B)</div><pre class="mono" style="margin:4px 0 0;white-space:pre-wrap">${esc(s.ascii_preview.slice(0,300))}</pre></div>`).join("")}</div>`;
+    html += `<div class="card"><h2>Decoded Packets</h2><table><tr><th>#</th><th>Proto</th><th>Src</th><th>Dst</th><th>Summary</th></tr>${d.packets.slice(0,25).map(p=>`<tr><td>${p.no}</td><td><span class="tag">${esc(p.protocol)}</span></td><td class="mono">${esc(p.src)}</td><td class="mono">${esc(p.dst)}</td><td class="mono">${esc(p.summary)}</td></tr>`).join("")}</table></div>`;
+  }
+  document.getElementById("pcap-output").innerHTML = html;
+}
+async function craftPacket(clearBuf) {
+  const proto=document.getElementById("pkt-proto").value, val=document.getElementById("pkt-pay").value;
+  try {
+    const d = await apiJson("/api/pcap/craft", { method:"POST", json: {
+      protocol:proto, src_ip:document.getElementById("pkt-sip").value, dst_ip:document.getElementById("pkt-dip").value,
+      src_port:+document.getElementById("pkt-sp").value, dst_port:+document.getElementById("pkt-dp").value,
+      tcp_flags:document.getElementById("pkt-flags").value, repeat:+document.getElementById("pkt-rep").value,
+      interval_sec:+document.getElementById("pkt-int").value, payload_text:proto==="DNS"?"":val, dns_query:proto==="DNS"?val:"", clear_buffer:clearBuf, save_pcap:true
+    }});
+    renderPcap(d.analysis, d.download_url, d.frame_hex);
+  } catch(e){alert(e.message);}
+}
+async function runPcapScenario() { try { const d = await apiJson("/api/pcap/scenario", {method:"POST"}); renderPcap(d.analysis, d.download_url, null); refreshHub(); } catch(e){alert(e.message);} }
+async function uploadPcap() { const inp=document.getElementById("file-pcap"); if(!inp.files.length) return alert("Select .pcap"); try { renderPcap(await apiJson("/api/pcap/analyze", {method:"POST", file:inp.files[0]}), null, null); refreshHub(); } catch(e){alert(e.message);} }
+async function anonymizeActivePcap() { try { const d = await apiJson("/api/pcap/anonymize", {method:"POST", json:{replace_src_ip:document.getElementById("anon-sip").value, replace_dst_ip:document.getElementById("anon-dip").value}}); renderPcap(d.analysis, d.download_url, null); } catch(e){alert(e.message);} }
+
+// --- Metadata Studio ---
+function renderMetadataStudio(info, editRes) {
+  CURRENT_META = info; const fields = info.fields || {}, gps = info.gps || {};
+  let rows = Object.entries(fields).map(([k,v])=>`<tr><td><input type="text" class="meta-k" value="${esc(k)}"/></td><td><input type="text" class="meta-v" value="${esc(v)}"/></td><td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove()">✕</button></td></tr>`).join("");
+  let diff = editRes ? `<div class="banner b-ok"><b>Saved:</b> <span class="mono">${esc(editRes.derived_filename)}</span> (SHA-256: ${editRes.after.sha256.slice(0,16)}...)</div>` : "";
+  document.getElementById("meta-workspace").innerHTML = `${diff}
+    <div class="grid-3" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">Format</div><div class="v">${esc(info.format)}</div><div class="s">${esc(info.filename)}</div></div>
+      <div class="kpi"><div class="k">GPS</div><div class="v" style="color:${gps.latitude!=null?'var(--coral)':'var(--mint)'}">${gps.latitude!=null?(gps.latitude+', '+gps.longitude):'Clean'}</div></div>
+      <div class="kpi"><div class="k">SHA-256</div><div class="v mono" style="font-size:0.82rem">${info.sha256.slice(0,18)}...</div></div>
+    </div>
+    <div class="card"><h2>Lossless Tags</h2><table id="meta-table"><tr><th>Key</th><th>Value</th><th></th></tr>${rows}</table>
+      <div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="addMetaRow()">+ Add Tag</button></div>
+      ${info.format==="JPEG"?`<div class="grid-2" style="margin-top:8px"><div><label class="fld">GPS Lat</label><input type="text" id="meta-lat" value="${gps.latitude??''}"/></div><div><label class="fld">GPS Lon</label><input type="text" id="meta-lon" value="${gps.longitude??''}"/></div></div>`:""}
+      <div class="row" style="margin-top:9px">
+        <button class="btn btn-sm" onclick="saveMetadataEdit(false,false)">Save Copy</button>
+        ${info.format==="JPEG"?`<button class="btn btn-amber btn-sm" onclick="saveMetadataEdit(true,false)">Strip GPS Only</button>`:""}
+        <button class="btn btn-coral btn-sm" onclick="saveMetadataEdit(false,true)">Strip All</button>
+      </div></div>`;
+}
+function addMetaRow() { const tr=document.createElement("tr"); tr.innerHTML=`<td><input type="text" class="meta-k"/></td><td><input type="text" class="meta-v"/></td><td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove()">✕</button></td>`; document.getElementById("meta-table").appendChild(tr); }
+async function loadMetaSample(kind) { try { renderMetadataStudio(await apiJson("/api/metadata/sample?kind="+kind, {method:"POST"}), null); } catch(e){alert(e.message);} }
+async function uploadMetaFile() { const inp=document.getElementById("file-meta"); if(!inp.files.length) return alert("Select file."); try { renderMetadataStudio(await apiJson("/api/metadata/upload", {method:"POST", file:inp.files[0]}), null); } catch(e){alert(e.message);} }
+async function saveMetadataEdit(stripGps, stripAll) {
+  const fields={}; document.querySelectorAll("#meta-table tr").forEach(tr=>{const k=tr.querySelector(".meta-k"),v=tr.querySelector(".meta-v"); if(k&&v&&k.value.trim()) fields[k.value.trim()]=v.value;});
+  const lat=document.getElementById("meta-lat"), lon=document.getElementById("meta-lon");
+  try { const d = await apiJson("/api/metadata/edit", {method:"POST", json:{file:CURRENT_META?CURRENT_META.file:"", fields, gps_lat:lat?lat.value.trim():null, gps_lon:lon?lon.value.trim():null, strip_gps_only:stripGps, strip_all:stripAll}}); renderMetadataStudio(d.after, d); } catch(e){alert(e.message);}
+}
+
+// --- 5G & eSIM Radio Lab ---
+async function refreshRadio() {
+  try {
+    const [d, aud] = await Promise.all([apiJson("/api/radio/state"), apiJson("/api/radio/audit")]);
+    const s0 = (d.slots||[{}])[0], s1 = (d.slots||[{},{}])[1] || {};
+    document.getElementById("radio-live-box").innerHTML = `<div class="grid-3">
+      <div class="kpi"><div class="k">SIM 0 (${esc(s0.kind)})</div><div class="v" style="color:var(--accent)">${esc(s0.generation)}</div><div class="s">${esc(s0.operator)} · ${esc(s0.rat)}</div></div>
+      <div class="kpi"><div class="k">SIM 1 (${esc(s1.kind)})</div><div class="v">${esc(s1.generation)}</div><div class="s">DSDS: ${esc(d.multisim_mode)}</div></div>
+      <div class="kpi"><div class="k">Baseband</div><div class="v mono" style="font-size:0.82rem">${esc(d.baseband||"Android Radio")}</div><div class="s">VoNR: ${d.vonr_enabled_slot0} · CGNAT: ${d.cgnat_detected}</div></div></div>`;
+    document.getElementById("radio-audit-box").innerHTML = `<div class="row">${(aud.checks||[]).map(c=>`<span class="tag ${c.status==='pass'?'tag-ok':(c.status==='critical'?'tag-err':'tag-warn')}">${esc(c.check)}: ${esc(c.detail)}</span>`).join("")}</div>`;
+  } catch (e) {}
+}
+async function runEsimInspect() {
+  try {
+    const d = await apiJson("/api/radio/esim", {method:"POST", json:{activation_code:document.getElementById("esim-lpa").value, eid:document.getElementById("esim-eid").value, probe_tls:document.getElementById("esim-tls").checked}});
+    let h = (d.warnings||[]).map(w=>`<div class="banner b-warn">${esc(w)}</div>`).join("");
+    if (d.activation) h += `<div class="banner b-ok mono"><b>SM-DP+:</b> ${esc(d.activation.smdp_plus_address)}<br/><b>MatchID:</b> ${esc(d.activation.matching_id)}</div>`;
+    if (d.eid_analysis) h += `<div class="banner ${d.eid_analysis.mod97_checksum_valid?'b-ok':'b-err'} mono"><b>EID Mod-97-10:</b> ${d.eid_analysis.mod97_checksum_valid} | EUM: ${esc(d.eid_analysis.eum_vendor)}</div>`;
+    document.getElementById("esim-out").innerHTML = h;
+  } catch(e) { document.getElementById("esim-out").innerHTML = `<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runArfcnDecode() {
+  try {
+    const d = await apiJson("/api/radio/arfcn?nrarfcn=" + (+document.getElementById("arfcn-in").value || 632628));
+    document.getElementById("arfcn-out").innerHTML = `<div class="banner b-ok mono"><b>${d.frequency_mhz} MHz</b> (${esc(d.frequency_range)}) · Bands: ${d.matching_bands.map(b=>b.band).join(", ")||"Custom"} · FSPL@1km: ${d.fspl_1km_db} dB</div>`;
+  } catch(e) { document.getElementById("arfcn-out").innerHTML = `<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runRadioProbe() {
+  const b=document.getElementById("btn-probe"); b.disabled=true;
+  try {
+    const d = await apiJson("/api/radio/probe", {method:"POST", json:{host:document.getElementById("probe-host").value, port:+document.getElementById("probe-port").value, count:6}});
+    document.getElementById("radio-probe-out").innerHTML = d.error && !d.probes_ok ? `<div class="banner b-err">${esc(d.error)}</div>` : `<div class="banner b-ok">DNS ${d.dns_ms}ms · Avg RTT ${d.avg_ms}ms · Jitter ${d.jitter_ms}ms · Loss ${d.loss_pct}%</div>`;
+  } finally { b.disabled=false; }
+}
+async function uploadBugreport() {
+  const inp=document.getElementById("file-bugreport"); if(!inp.files.length) return alert("Select file.");
+  try {
+    const d = await apiJson("/api/radio/bugreport", {method:"POST", file:inp.files[0]});
+    document.getElementById("bugreport-out").innerHTML = `<div class="banner b-info">5G NR: ${d.nr_5g_cells.length} | LTE: ${d.lte_4g_cells.length} | 2G: ${d.gsm_2g_cells.length} | Alerts: ${d.security_flags.length}</div>`;
+  } catch(e){alert(e.message);}
+}
+async function runNrSim() {
+  try {
+    const d = await apiJson("/api/radio/nr-sim", {method:"POST", json:{scs_khz:+document.getElementById("nr-scs").value, bandwidth_mhz:+document.getElementById("nr-bw").value, modulation:document.getElementById("nr-mod").value, snr_db:+document.getElementById("nr-snr").value, multipath_taps:+document.getElementById("nr-taps").value}});
+    document.getElementById("nr-sim-stats").innerHTML = `<div class="grid-3"><div class="kpi"><div class="k">Throughput</div><div class="v" style="color:var(--mint)">${d.est_throughput_mbps} Mbps</div></div><div class="kpi"><div class="k">EVM / BER</div><div class="v" style="color:var(--accent)">${d.evm_pct}% / ${d.est_ber}</div></div><div class="kpi"><div class="k">DSP Time</div><div class="v">${d.elapsed_ms} ms</div></div></div>`;
+    const dpr = window.devicePixelRatio || 1;
+    const cv1=document.getElementById("nr-const-canvas"), w1=cv1.clientWidth||280, h1=175; cv1.width=w1*dpr; cv1.height=h1*dpr;
+    const c1=cv1.getContext("2d"); c1.scale(dpr,dpr); c1.clearRect(0,0,w1,h1); c1.strokeStyle="#1f2b3a"; c1.beginPath(); c1.moveTo(0,h1/2); c1.lineTo(w1,h1/2); c1.moveTo(w1/2,0); c1.lineTo(w1/2,h1); c1.stroke();
+    c1.fillStyle="#58b4e8"; const sc=Math.min(w1,h1)*0.30; d.iq_points.forEach(([re,im])=>c1.fillRect(w1/2+re*sc-1.5, h1/2-im*sc-1.5, 3, 3));
+    const cv2=document.getElementById("nr-psd-canvas"), w2=cv2.clientWidth||280, h2=175; cv2.width=w2*dpr; cv2.height=h2*dpr;
+    const c2=cv2.getContext("2d"); c2.scale(dpr,dpr); c2.clearRect(0,0,w2,h2); c2.beginPath();
+    d.psd_db.forEach((db,i)=>{ const x=(i/Math.max(d.psd_db.length-1,1))*w2, n=Math.max(0,Math.min(1,(db+45)/55)), y=h2-n*(h2-16)-8; if(i===0)c2.moveTo(x,y); else c2.lineTo(x,y); });
+    c2.strokeStyle="#42c98d"; c2.lineWidth=2; c2.stroke();
+  } catch(e){}
+}
+
+// --- Crypto ---
+async function runCrypto(mode) {
+  const txt=document.getElementById("cr-text").value, pass=document.getElementById("cr-pass").value, alg=document.getElementById("cr-alg").value;
+  try {
+    const d = await apiJson("/api/crypto/"+mode, {method:"POST", json: mode==="encrypt"?{plaintext:txt,passphrase:pass,algorithm:alg}:{envelope_b64:txt,passphrase:pass}});
+    if (mode==="encrypt") { document.getElementById("cr-text").value=d.envelope_b64; document.getElementById("cr-out").innerHTML=`<div class="banner b-ok">Encrypted (${esc(d.algorithm)}) in ${d.elapsed_ms} ms.</div>`; }
+    else { document.getElementById("cr-out").innerHTML=`<div class="banner b-ok mono">${esc(d.plaintext_utf8)}</div>`; }
+  } catch(e){ document.getElementById("cr-out").innerHTML=`<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runDecoder() {
+  try {
+    const d = await apiJson("/api/crypto/decode", {method:"POST", json:{operation:document.getElementById("dec-op").value, text:document.getElementById("dec-in").value, key:document.getElementById("dec-key").value}});
+    document.getElementById("dec-out").innerHTML = d.hashes ? `<div class="banner b-ok mono">${Object.entries(d.hashes).map(([k,v])=>`<b>${k}:</b> ${v}`).join("<br/>")}</div>` : `<div class="banner b-ok mono">${esc(d.output_text)}${d.output_hex?`<br/>Hex: ${esc(d.output_hex)}`:""}</div>`;
+  } catch(e){ document.getElementById("dec-out").innerHTML=`<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runJwtInspect() {
+  try {
+    const d = await apiJson("/api/crypto/jwt", {method:"POST", json:{token:document.getElementById("jwt-in").value}});
+    document.getElementById("jwt-out").innerHTML = `${(d.warnings||[]).map(w=>`<div class="banner b-err">${esc(w)}</div>`).join("")}<div class="banner b-ok mono"><b>Header:</b> ${esc(JSON.stringify(d.header))}<br/><b>Payload:</b> ${esc(JSON.stringify(d.payload))}</div>`;
+  } catch(e){ document.getElementById("jwt-out").innerHTML=`<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runX509Inspect() {
+  try {
+    const d = await apiJson("/api/crypto/x509", {method:"POST", json:{pem:document.getElementById("x509-in").value}});
+    document.getElementById("x509-out").innerHTML = `<div class="banner b-ok mono"><b>Subj:</b> ${esc(d.subject)}<br/><b>Valid:</b> ${esc(d.not_valid_before_utc)} → ${esc(d.not_valid_after_utc)}<br/><b>SHA-256:</b> ${esc(d.sha256_fingerprint)}</div>`;
+  } catch(e){ document.getElementById("x509-out").innerHTML=`<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+async function runPdfDecrypt() {
+  const inp=document.getElementById("file-pdf-dec"); if(!inp.files.length) return alert("Select PDF.");
+  try {
+    const d = await apiJson("/api/crypto/pdf-decrypt", {method:"POST", file:inp.files[0], headers:{"X-Pdf-Password":document.getElementById("pdf-dec-pass").value}});
+    document.getElementById("pdf-dec-out").innerHTML = `<div class="banner b-ok">Decrypted ${d.pages} pages → ${esc(d.derived_filename)}</div>`;
+  } catch(e){ document.getElementById("pdf-dec-out").innerHTML=`<div class="banner b-err">${esc(e.message)}</div>`; }
+}
+
+// --- Editors & Journal ---
+async function applyImageEdit() {
+  const box=document.getElementById("ed-rbox").value.split(",").map(x=>parseInt(x.trim(),10)||0);
+  try {
+    const d = await apiJson("/api/editor/image", {method:"POST", json:{brightness:+document.getElementById("ed-br").value, contrast:+document.getElementById("ed-ct").value, gamma:+document.getElementById("ed-gm").value, sharpen:+document.getElementById("ed-sh").value, redact_mode:document.getElementById("ed-rmode").value, redact_box:box.length===4?box:[0,0,0,0], strip_metadata:document.getElementById("ed-strip").checked, lsb_action:document.getElementById("ed-lsb").value, lsb_payload:document.getElementById("ed-lsb-msg").value}});
+    document.getElementById("ed-img-preview").innerHTML = `${d.edited_uri?`<img class="forensic" src="${d.edited_uri}"/>`:""}<div class="mono" style="margin-top:5px">${esc(d.derived_filename)} | Stego=${d.recheck.steganography.stego_detected}</div>`;
+    loadJournal();
+  } catch(e){alert(e.message);}
+}
+async function loadHex(off, filePath) {
+  document.getElementById("hex-off").value = "0x" + off.toString(16);
+  const fp = filePath !== undefined ? filePath : document.getElementById("hex-file").value;
+  const q = new URLSearchParams({ offset: String(off), length: "192" }); if (fp) q.set("file", fp);
+  try {
+    const d = await apiJson("/api/editor/hex?" + q.toString());
+    document.getElementById("hex-viewer").innerHTML = `<div style="color:var(--muted);margin-bottom:4px">${esc(d.filename)} (${d.size_bytes} B)</div><table><tr><th>Offset</th><th>Hex</th><th>ASCII</th></tr>${d.rows.map(r=>`<tr><td style="color:var(--accent)">${r.offset_hex}</td><td>${r.hex}</td><td style="color:var(--mint)">${esc(r.ascii)}</td></tr>`).join("")}</table>`;
+  } catch(e){alert(e.message);}
+}
+async function applyHexPatch(rescan) {
+  const fp=document.getElementById("hex-file").value.trim();
+  try {
+    const d = await apiJson("/api/editor/hex/patch", {method:"POST", json:{source_path:fp||undefined, offset:document.getElementById("hex-off").value, hex_bytes:document.getElementById("patch-hex").value||null, ascii_text:document.getElementById("patch-ascii").value||null, zero_length:+document.getElementById("patch-zero").value||0, rescan_gpu:rescan}});
+    document.getElementById("hex-patch-out").innerHTML = `<div class="banner b-ok">Patched ${d.bytes_modified} B → <span class="mono">${esc(d.derived_filename)}</span></div>`;
+    if (d.rescan) renderDisk(d.rescan); loadJournal();
+  } catch(e){alert(e.message);}
+}
+async function runSqliteEdit(op) {
+  try {
+    const d = await apiJson("/api/editor/sqlite", {method:"POST", json:{operation:op, redact_find:document.getElementById("sql-find").value, redact_replace:document.getElementById("sql-repl").value, sql_statement:document.getElementById("sql-custom").value}});
+    document.getElementById("sql-edit-out").innerHTML = `<div class="banner b-ok">${esc(d.summary)} | Deleted after edit: ${d.forensic_report.recovered_deleted_count}</div>`;
+    renderSqlite(d.forensic_report); loadJournal();
+  } catch(e){alert(e.message);}
+}
+async function loadJournal() {
+  try {
+    const j = await apiJson("/api/editor/journal");
+    document.getElementById("case-id").value = j.case_id || "";
+    document.getElementById("case-title").value = j.title || "";
+    document.getElementById("case-inv").value = j.investigator || "";
+    document.getElementById("case-notes").value = j.notes || "";
+    document.getElementById("audit-log-box").innerHTML = `<table><tr><th>Time</th><th>Action</th><th>Derived</th></tr>${(j.audit_log||[]).slice(0,8).map(a=>`<tr><td class="mono">${a.timestamp.slice(11)}</td><td>${esc(a.action)}</td><td class="mono">${esc(a.derived_filename)}</td></tr>`).join("")}</table>`;
+  } catch(e){}
+}
+async function saveNotes() {
+  await apiJson("/api/editor/journal", {method:"POST", json:{case_id:document.getElementById("case-id").value, title:document.getElementById("case-title").value, investigator:document.getElementById("case-inv").value, notes:document.getElementById("case-notes").value}});
+  alert("Saved Case Journal.");
+}
+
+// --- Interactive Terminal (altsh) ---
+function termKey(e) {
+  if (e.key === "Enter") { runTermCmd(); return; }
+  if (e.key === "ArrowUp" && TERM_HIST.length) { e.preventDefault(); TERM_IDX = Math.max(0, TERM_IDX - 1); document.getElementById("term-in").value = TERM_HIST[TERM_IDX]; }
+  if (e.key === "ArrowDown" && TERM_HIST.length) { e.preventDefault(); TERM_IDX = Math.min(TERM_HIST.length, TERM_IDX + 1); document.getElementById("term-in").value = TERM_HIST[TERM_IDX] || ""; }
+}
+async function runTermCmd(overrideCmd) {
+  const inp = document.getElementById("term-in");
+  const cmd = (overrideCmd !== undefined ? overrideCmd : inp.value).trim();
+  if (!cmd) return;
+  if (overrideCmd === undefined) inp.value = "";
+  TERM_HIST.push(cmd); TERM_IDX = TERM_HIST.length;
+  const outEl = document.getElementById("term-out");
+  outEl.innerHTML += `\n<span class="term-cmd">alt@gemini:~$ ${esc(cmd)}</span>\n`;
+  try {
+    const d = await apiJson("/api/terminal/exec", { method: "POST", json: { command: cmd } });
+    if (d.clear) { outEl.innerHTML = `<span class="term-cmd">altsh cleared.</span>\n`; return; }
+    applyCopilotStateUpdates(d.state_updates);
+    const cls = d.exit_code ? "term-err" : "";
+    outEl.innerHTML += `<span class="${cls}">${esc(d.output)}</span>\n`;
+  } catch (e) {
+    outEl.innerHTML += `<span class="term-err">error: ${esc(e.message)}</span>\n`;
+  }
+  outEl.scrollTop = outEl.scrollHeight;
+}
+function copyTerm() { navigator.clipboard?.writeText(document.getElementById("term-out").textContent || ""); }
+
+// --- Offline AI & Quick Copilot ---
+function applyCopilotStateUpdates(u) {
+  if (!u) return;
+  if (u.demo) { renderDisk(u.demo.carve); renderImage(u.demo.image); renderSqlite(u.demo.sqlite); renderApk(u.demo.apk); renderTimeline(u.demo.timeline); }
+  if (u.binary_report) renderBinary(u.binary_report);
+  if (u.yara_report) renderYara(u.yara_report);
+  if (u.pcap) renderPcap(u.pcap, null, null);
+  if (u.metadata_report) renderMetadataStudio(u.metadata_report, null);
+  if (u.correlation) renderHubCorrelation(u.correlation);
+}
+
+let _dlTimer = null;
+async function refreshAiStatus() {
+  try {
+    const d = await apiJson("/api/ai/status");
+    const ban = document.getElementById("ai-status-banner");
+    ban.className = "banner b-ok";
+    ban.innerHTML = d.loaded ? `<b>LOADED:</b> <span class="mono">${esc(d.loaded_model)}</span>` : `<b>Hybrid Offline Copilot Active (&lt;2ms)</b> · ${esc(d.engine)}`;
+    document.getElementById("ai-local-list").innerHTML = (d.local_models||[]).length
+      ? `<table><tr><th>Model</th><th>Size</th><th></th></tr>${d.local_models.map(m=>`<tr><td class="mono">${esc(m.filename)}</td><td>${m.size_mb} MB</td><td><button class="btn btn-mint btn-sm" onclick="loadLocalModel('${esc(m.filename)}')">Load</button></td></tr>`).join("")}</table>`
+      : `<div class="mono" style="color:var(--muted)">No .gguf models loaded yet.</div>`;
+    document.getElementById("ai-catalog-list").innerHTML = `<table><tr><th>Model</th><th>Size</th><th></th></tr>${(d.catalog||[]).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${c.size_mb} MB</td><td><button class="btn btn-ghost btn-sm" onclick="startModelDownload('${esc(c.id)}')">Get</button></td></tr>`).join("")}</table>`;
+    const dl = d.download || {}, box = document.getElementById("ai-dl-progress");
+    if (dl.active) { box.innerHTML = `<div class="banner b-warn">Downloading ${esc(dl.filename)}: ${dl.percent}%</div>`; if (!_dlTimer) _dlTimer = setInterval(refreshAiStatus, 2500); }
+    else { if (_dlTimer) { clearInterval(_dlTimer); _dlTimer = null; } box.innerHTML = dl.status==="done" ? `<div class="banner b-ok">Downloaded ${esc(dl.filename)}</div>` : (dl.status==="error" ? `<div class="banner b-err">${esc(dl.error)}</div>` : ""); }
+  } catch (e) {}
+}
+async function createSelfTestGguf() { await apiJson("/api/ai/selftest-model", {method:"POST"}); refreshAiStatus(); }
+async function startModelDownload(id) { await apiJson("/api/ai/download", {method:"POST", json:{model_id:id}}); refreshAiStatus(); }
+async function loadLocalModel(f) { try { await apiJson("/api/ai/load", {method:"POST", json:{filename:f}}); refreshAiStatus(); } catch(e){alert(e.message);} }
+async function unloadModel() { await apiJson("/api/ai/unload", {method:"POST"}); refreshAiStatus(); }
+
+async function sendAiChat(overridePrompt) {
+  const inp = document.getElementById("ai-prompt"), txt = (overridePrompt !== undefined ? overridePrompt : inp.value).trim();
+  if (!txt) return;
+  const box = document.getElementById("ai-chat-box");
+  box.innerHTML += `<div class="msg msg-u">${esc(txt)}</div>`;
+  if (overridePrompt === undefined) inp.value = "";
+  const url = document.getElementById("ai-mode").value === "raw_gguf" ? "/api/ai/chat" : "/api/ai/copilot";
+  try {
+    const d = await apiJson(url, {method:"POST", json:{prompt:txt, attach_context:document.getElementById("ai-ctx").checked, max_tokens:+document.getElementById("ai-maxtok").value||160, temperature:+document.getElementById("ai-temp").value||0.4}});
+    applyCopilotStateUpdates(d.state_updates);
+    box.innerHTML += `<div class="msg msg-a">${esc(d.text||"")}<div class="msg-meta">${esc(d.mode||d.model||"offline")} · ${d.elapsed_ms??d.total_ms??0} ms</div></div>`;
+  } catch (e) { box.innerHTML += `<div class="msg msg-a" style="border-color:var(--coral)">${esc(e.message)}</div>`; }
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendDrawerCopilot(overridePrompt) {
+  const inp = document.getElementById("drawer-prompt"), txt = (overridePrompt !== undefined ? overridePrompt : inp.value).trim();
+  if (!txt) return;
+  const box = document.getElementById("drawer-chat-box");
+  box.innerHTML += `<div class="msg msg-u">${esc(txt)}</div>`;
+  if (overridePrompt === undefined) inp.value = "";
+  try {
+    const d = await apiJson("/api/ai/copilot", {method:"POST", json:{prompt:txt, attach_context:true}});
+    applyCopilotStateUpdates(d.state_updates);
+    box.innerHTML += `<div class="msg msg-a">${esc(d.text||"")}<div class="msg-meta">${esc(d.mode)} · ${d.elapsed_ms} ms</div></div>`;
+  } catch (e) { box.innerHTML += `<div class="msg msg-a" style="border-color:var(--coral)">${esc(e.message)}</div>`; }
+  box.scrollTop = box.scrollHeight;
+}
+
+// Initialize Workspace
+selectGroup("work", "hub");
+</script>
+</body>
+</html>

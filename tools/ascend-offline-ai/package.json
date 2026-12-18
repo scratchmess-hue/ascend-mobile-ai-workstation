@@ -1,0 +1,92 @@
+{
+  "name": "ascend-offline-ai",
+  "displayName": "Ascend Offline AI",
+  "description": "100% offline workspace-aware AI studio inside VSCodroid powered by the Huawei Ascend-distilled Qwen2.5-7B GGUF model, Cortex-A78 performance affinity, and Adreno 710 Vulkan hardware tuning.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ascendOfflineAi.open",
+        "title": "Open Ascend Offline AI Studio",
+        "category": "Ascend Offline AI",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "ascendOfflineAi.askSelection",
+        "title": "Ask Offline AI About Active File / Selection",
+        "category": "Ascend Offline AI",
+        "icon": "$(code)"
+      },
+      {
+        "command": "ascendOfflineAi.startEngine",
+        "title": "Start High-Speed Offline AI Engine (:11435)",
+        "category": "Ascend Offline AI",
+        "icon": "$(play)"
+      },
+      {
+        "command": "ascendOfflineAi.stopEngine",
+        "title": "Stop Offline AI Engine (Free RAM)",
+        "category": "Ascend Offline AI",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "ascendOfflineAi.status",
+        "title": "Show Offline AI Hardware & Model Status",
+        "category": "Ascend Offline AI",
+        "icon": "$(pulse)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "ascendOfflineAi.open",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "ascendOfflineAi.askSelection",
+          "group": "1_modification"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "ascendOfflineAi.open",
+        "key": "ctrl+alt+o"
+      }
+    ],
+    "configuration": {
+      "title": "Ascend Offline AI",
+      "properties": {
+        "ascendOfflineAi.port": {
+          "type": "number",
+          "default": 11435,
+          "description": "Local loopback port for OpenAI-compatible offline llama-server."
+        },
+        "ascendOfflineAi.defaultModel": {
+          "type": "string",
+          "default": "ascend-qwen2.5-7b",
+          "description": "Default local GGUF model alias."
+        },
+        "ascendOfflineAi.maxTokens": {
+          "type": "number",
+          "default": 512,
+          "description": "Maximum tokens generated per response."
+        }
+      }
+    }
+  }
+}

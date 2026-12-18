@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RF Sentinel 5G — Cellular Telemetry &amp; Radio Engineering Workbench</title>
+<style>
+:root {
+  --bg: #070b12;
+  --panel: #0d1421;
+  --panel2: #111b2e;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --sky: #38bdf8;
+  --emerald: #34d399;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --violet: #a78bfa;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size: 13px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, #0c1424 0%, #090f1b 100%);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+}
+.brand h1 {
+  margin: 0;
+  font-size: 16px;
+  font-family: var(--mono);
+  letter-spacing: 0.6px;
+  color: var(--sky);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+}
+.badge.ok { border-color: #059669; color: var(--emerald); }
+.badge.warn { border-color: #d97706; color: var(--amber); }
+.badge.sim { border-color: #7c3aed; color: var(--violet); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+select, button, input, textarea {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover { border-color: var(--sky); background: #16233b; }
+button.primary { background: #0369a1; border-color: #0284c7; color: #fff; }
+button.primary:hover { background: #0284c7; }
+button.emerald { background: #065f46; border-color: #059669; color: #fff; }
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+  background: var(--panel2);
+  color: var(--sky);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+a.btn:hover { border-color: var(--sky); }
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 18px;
+  background: #0a101b;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  padding: 7px 14px;
+  border-radius: 6px;
+}
+.tab-btn.active {
+  background: var(--panel2);
+  border-color: var(--sky);
+  color: var(--sky);
+}
+main { padding: 14px 18px 40px; max-width: 1600px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.kpi .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+.kpi .val { font-family: var(--mono); font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--sky); }
+.kpi .sub { color: var(--muted); font-size: 11px; margin-top: 2px; font-family: var(--mono); }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 1024px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.card-hdr h2 {
+  margin: 0;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+canvas {
+  width: 100%;
+  background: #060a11;
+  border: 1px solid #162133;
+  border-radius: 8px;
+  display: block;
+}
+#geoCanvas { height: 380px; cursor: grab; touch-action: none; }
+#scopeCanvas { height: 260px; }
+#skyCanvas { height: 240px; }
+#plCanvas { height: 250px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+th, td { border-bottom: 1px solid #162033; padding: 7px 8px; text-align: left; white-space: nowrap; }
+th { color: #93c5fd; font-size: 11px; text-transform: uppercase; background: #0a111d; }
+tr:hover td { background: #0f192b; }
+
+.warn-banner {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 14px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.field input, .field select { width: 100%; }
+pre.json-out {
+  background: #060a11;
+  border: 1px solid #162133;
+  border-radius: 6px;
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #a7f3d0;
+  overflow-x: auto;
+  max-height: 220px;
+  margin: 8px 0 0;
+}
+.pill {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pill.nr { background: rgba(56,189,248,0.18); color: #38bdf8; }
+.pill.lte { background: rgba(52,211,153,0.18); color: #34d399; }
+.pill.other { background: rgba(148,163,184,0.18); color: #cbd5e1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-dot" id="wsDot"></span>
+    <h1>RF SENTINEL 5G</h1>
+    <span class="badge ok" id="sourceBadge">INITIALIZING</span>
+  </div>
+  <div class="toolbar">
+    <select id="modeSelect" title="Telemetry Source Mode">
+      <option value="auto">Auto Hardware Priority</option>
+      <option value="android_bridge">Android Bridge APK (:8799)</option>
+      <option value="adb">Wireless ADB Dumpsys</option>
+      <option value="sandbox">VSCodroid Modem Probe</option>
+      <option value="simulation">3GPP 5G Drive-Test Sim</option>
+    </select>
+    <button class="primary" onclick="manualSample()">Sample Now</button>
+    <button onclick="resetTrace()">Reset Track</button>
+    <a class="btn" href="/api/bridge/apk" download>Get Bridge APK</a>
+    <a class="btn" href="/api/export/geojson" target="_blank">GeoJSON</a>
+    <a class="btn" href="/api/export/csv" download>CSV</a>
+    <a class="btn" href="/api/export/html" target="_blank">HTML Report</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('live', this)">Live RF &amp; Geo Map</button>
+  <button class="tab-btn" onclick="switchTab('cells', this)">Cells, PCI Audit &amp; Handovers</button>
+  <button class="tab-btn" onclick="switchTab('toolkit', this)">5G &amp; RF Engineering Calculators</button>
+  <button class="tab-btn" onclick="switchTab('bridge', this)">Hardware Setup &amp; Log Import</button>
+</div>
+
+<main>
+  <div id="warnBox" class="warn-banner" style="display:none;">
+    <span id="warnText"></span>
+    <div style="display:flex; gap:8px;">
+      <button class="emerald" onclick="switchMode('simulation')">Run 3GPP 5G Drive Sim</button>
+      <a class="btn" href="/api/bridge/apk" download>Download Bridge APK</a>
+    </div>
+  </div>
+
+  <!-- TAB 1: LIVE RF & GEO MAP -->
+  <section id="tab-live" class="tab-panel active">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Operator / PLMN</div><div class="val" id="kOp">--</div><div class="sub" id="kModem">--</div></div>
+      <div class="kpi"><div class="lbl">RAT / Band</div><div class="val" id="kRat">--</div><div class="sub" id="kFreq">--</div></div>
+      <div class="kpi"><div class="lbl">RSRP (Kalman)</div><div class="val" id="kRsrp">--</div><div class="sub" id="kRsrpRaw">--</div></div>
+      <div class="kpi"><div class="lbl">SINR / RSRQ</div><div class="val" id="kSinr">--</div><div class="sub" id="kQuality">--</div></div>
+      <div class="kpi"><div class="lbl">Serving PCI / Cell ID</div><div class="val" id="kPci">--</div><div class="sub" id="kTa">--</div></div>
+      <div class="kpi"><div class="lbl">UE Location / Speed</div><div class="val" id="kSpeed">--</div><div class="sub" id="kLoc">--</div></div>
+      <div class="kpi"><div class="lbl">Est. Shannon / Doppler</div><div class="val" id="kCap">--</div><div class="sub" id="kDop">--</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h2>True Geographic Tracking &amp; Tower Multilateration</h2>
+          <div style="display:flex; gap:6px;">
+            <button onclick="zoomMap(1.3)">+</button>
+            <button onclick="zoomMap(0.77)">-</button>
+            <button onclick="recenterMap()">Center UE</button>
+          </div>
+        </div>
+        <canvas id="geoCanvas"></canvas>
+        <div id="geoMeta" style="margin-top:8px; color:var(--muted); font-family:var(--mono); font-size:11px;">
+          Drag to pan · Scroll/Buttons to zoom · Click tower pins for multilateration details
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-hdr">
+            <h2>RSRP Oscilloscope (Raw vs Kalman vs Shadowing)</h2>
+            <span class="badge" id="dspBadge">DSP Idle</span>
+          </div>
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>GNSS Constellation Skyplot</h2>
+            <span class="badge" id="gnssBadge">0 / 0 Sats</span>
+          </div>
+          <canvas id="skyCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CELLS, PCI AUDIT & HANDOVERS -->
+  <section id="tab-cells" class="tab-panel">
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Serving &amp; Neighbor Cells (3GPP ARFCN + eNB/gNB Unpacked + TA Range)</h2>
+        <span class="badge" id="pciAuditBadge">PCI Audit: --</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th><th>RAT</th><th>Band</th><th>Freq (MHz)</th><th>PCI</th><th>Cell ID / eNB-gNB</th>
+              <th>TAC</th><th>ARFCN</th><th>RSRP</th><th>RSRQ</th><th>SINR</th><th>TA (m)</th><th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="cellsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr"><h2>Localized Tower Estimates (LM Multilateration)</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>RAT/Band</th><th>PCI</th><th>Est Lat, Lon</th><th>Uncertainty</th><th>Method</th><th>Max RSRP</th><th>Samples</th><th>State</th></tr>
+            </thead>
+            <tbody id="towersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>3GPP Event A3 / Handover &amp; Ping-Pong Log</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Event</th><th>From -> To</th><th>RSRP Delta</th><th>Details</th></tr>
+            </thead>
+            <tbody id="hoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 5G & RF ENGINEERING CALCULATORS -->
+  <section id="tab-toolkit" class="tab-panel">
+    <div class="calc-grid">
+      <div class="card">
+        <div class="card-hdr"><h2>5G NR Link Budget &amp; 3GPP TR 38.901 Pathloss</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Freq (MHz)</label><input id="lbFreq" type="number" value="3500"></div>
+          <div class="field"><label>Bandwidth (MHz)</label><input id="lbBw" type="number" value="100"></div>
+          <div class="field"><label>Tx Power (dBm)</label><input id="lbTx" type="number" value="46"></div>
+          <div class="field"><label>Tx Ant Gain (dBi)</label><input id="lbGain" type="number" value="18"></div>
+          <div class="field"><label>Distance (m)</label><input id="lbDist" type="number" value="600"></div>
+          <div class="field"><label>Scenario</label>
+            <select id="lbScen"><option value="UMa">3GPP UMa (Urban Macro)</option><option value="UMi">3GPP UMi (Micro)</option><option value="RMa">3GPP RMa (Rural)</option></select>
+          </div>
+        </div>
+        <button class="primary" onclick="runLinkBudget()">Compute Link Budget &amp; Plot Curves</button>
+        <canvas id="plCanvas" style="margin-top:10px;"></canvas>
+        <pre class="json-out" id="lbOut">Click Compute to run 3GPP TR 38.901...</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>5G NR Peak Throughput (3GPP TS 38.306)</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Bandwidth (MHz)</label><input id="nrBw" type="number" value="100"></div>
+          <div class="field"><label>SCS (kHz)</label><select id="nrScs"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option><option value="120">120</option></select></div>
+          <div class="field"><label>MIMO Layers</label><input id="nrLayers" type="number" value="4" min="1" max="8"></div>
+          <div class="field"><label>Modulation</label><select id="nrQm"><option value="6">64QAM</option><option value="8" selected>256QAM</option><option value="10">1024QAM</option></select></div>
+          <div class="field"><label>Aggregated CCs</label><input id="nrCc" type="number" value="1" min="1" max="16"></div>
+          <div class="field"><label>SINR (dB)</label><input id="nrSinr" type="number" value="22"></div>
+        </div>
+        <button class="primary" onclick="runNrThroughput()">Calculate 5G NR Data Rate</button>
+        <pre class="json-out" id="nrOut">Click Calculate...</pre>
+
+        <div class="card-hdr" style="margin-top:16px;"><h2>ARFCN / EARFCN &amp; eCI / NCI Unpacker</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>RAT</label><select id="blRat"><option value="NR">5G NR</option><option value="LTE">4G LTE</option><option value="WCDMA">3G WCDMA</option></select></div>
+          <div class="field"><label>ARFCN / EARFCN</label><input id="blArfcn" type="number" value="633334"></div>
+          <div class="field"><label>Cell Identity (eCI / NCI)</label><input id="blCi" type="number" value="167940097"></div>
+          <div class="field"><label>Or Freq (MHz, NR)</label><input id="blFreq" type="number" placeholder="optional"></div>
+        </div>
+        <button class="primary" onclick="runBandLookup()">Decode 3GPP Channel &amp; ID</button>
+        <pre class="json-out" id="blOut">Click Decode...</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>1st Fresnel Zone &amp; ICNIRP RF Exposure</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Link Distance (km)</label><input id="frDist" type="number" value="4.5" step="0.1"></div>
+          <div class="field"><label>Frequency (MHz)</label><input id="frFreq" type="number" value="3500"></div>
+          <div class="field"><label>EIRP (dBm)</label><input id="exEirp" type="number" value="62"></div>
+          <div class="field"><label>Safe Dist (m)</label><input id="exDist" type="number" value="20"></div>
+          <div class="field"><label>Convert dBm Value</label><input id="exDbm" type="number" value="-75"></div>
+        </div>
+        <button class="primary" onclick="runFresnelAndExposure()">Compute Fresnel &amp; Exposure</button>
+        <pre class="json-out" id="frOut">Click Compute...</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HARDWARE SETUP & LOG IMPORT -->
+  <section id="tab-bridge" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr"><h2>Unlock Full Hardware 5G NR / LTE / GPS on Your Phone</h2></div>
+        <p style="color:var(--muted); line-height:1.5;">
+          Android 15 sandboxes VSCodroid's terminal from reading exact tower Cell IDs, RSRP/SINR dBm, and GNSS satellites directly.
+          Your workspace includes the freshly compiled, v2/v3 signed <strong>RF Sentinel Bridge APK</strong> built locally with Android SDK 35:
+        </p>
+        <ol style="line-height:1.7; color:#cbd5e1;">
+          <li>Tap <a class="btn" href="/api/bridge/apk" download>Download RF-Sentinel-Bridge-v1.0.0.apk</a> (also saved in <code>/sdcard/Download/</code>).</li>
+          <li>Install and open <strong>RF Sentinel Bridge</strong>, then tap <strong>Grant Permissions</strong> (Fine Location &amp; Phone State).</li>
+          <li>Keep the foreground bridge running on <code>127.0.0.1:8799</code> — this workbench automatically switches from Sandbox Probe to <strong>LIVE HARDWARE</strong> at 1 Hz!</li>
+        </ol>
+        <pre class="json-out" id="providerRaw">Checking provider status...</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>Import CSV / JSONL Drive-Test Log</h2></div>
+        <textarea id="importArea" rows="10" style="width:100%; font-family:var(--mono);" placeholder="timestamp_ms,rat,mcc,mnc,ci,pci,arfcn,rsrp,rsrq,sinr,ta,lat,lon&#10;1760000001000,NR,429,01,167940097,101,633334,-79,-8,19,12,27.7108,85.3251"></textarea>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button class="primary" onclick="importLog()">Import &amp; Analyze Drive Log</button>
+          <a class="btn" href="/api/export/kml" download>Export KML</a>
+        </div>
+        <pre class="json-out" id="importOut">Paste CSV or JSONL telemetry rows above to run Kalman DSP &amp; multilateration.</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let stateData = { timeline: [], towers: [], handovers: [], latest: null, dsp: null };
+let mapView = { centerLat: 27.7108, centerLon: 85.3251, zoom: 15.2, autoCenter: true };
+let tileCache = new Map();
+let dragging = false, dragLast = null;
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  setTimeout(() => { drawAll(); }, 30);
+}
+
+function fmt(v, suffix='') {
+  return (v === null || v === undefined || Number.isNaN(v)) ? '--' : (v + suffix);
+}
+
+function rsrpColor(rsrp) {
+  if (rsrp === null || rsrp === undefined) return '#94a3b8';
+  if (rsrp >= -80) return '#34d399';
+  if (rsrp >= -95) return '#38bdf8';
+  if (rsrp >= -105) return '#f59e0b';
+  return '#ef4444';
+}
+
+function updateUI(payload) {
+  if (!payload) return;
+  const summary = payload.summary || payload.latest || {};
+  const pt = summary.point || {};
+  const frame = summary.frame || {};
+  const srv = frame.serving_cell || null;
+  const loc = frame.location || {};
+  const dop = summary.doppler || {};
+  const prov = payload.provider_status || {};
+
+  if (payload.timeline) stateData.timeline = payload.timeline;
+  else if (pt && pt.timestamp_ms) {
+    stateData.timeline.push(pt);
+    if (stateData.timeline.length > 400) stateData.timeline.shift();
+  }
+  if (summary.towers) stateData.towers = summary.towers;
+  else if (payload.towers) stateData.towers = payload.towers;
+  if (summary.handovers) stateData.handovers = summary.handovers;
+  else if (payload.handovers) stateData.handovers = payload.handovers;
+  if (payload.dsp) stateData.dsp = payload.dsp;
+  stateData.latest = summary;
+
+  // Source badge & warnings
+  const badge = document.getElementById('sourceBadge');
+  const src = frame.source || pt.source || 'unknown';
+  if (src === 'android_bridge' || src === 'adb_dumpsys') {
+    badge.className = 'badge ok';
+    badge.textContent = 'LIVE HARDWARE (' + src.toUpperCase() + ')';
+  } else if (src === 'simulation_3gpp_drivetest') {
+    badge.className = 'badge sim';
+    badge.textContent = '3GPP 5G DRIVE SIM';
+  } else {
+    badge.className = 'badge warn';
+    badge.textContent = 'MODEM SANDBOX PROBE';
+  }
+
+  const wb = document.getElementById('warnBox');
+  const warns = frame.warnings || [];
+  if (warns.length > 0 && src !== 'android_bridge') {
+    wb.style.display = 'flex';
+    document.getElementById('warnText').textContent = warns.join(' | ');
+  } else {
+    wb.style.display = 'none';
+  }
+
+  // KPIs
+  document.getElementById('kOp').textContent = frame.operator_name || '--';
+  document.getElementById('kModem').textContent = `MCC ${frame.mcc || '--'} MNC ${frame.mnc || '--'} | ${frame.baseband || frame.device_model || ''}`;
+  document.getElementById('kRat').textContent = `${pt.rat || '--'} ${srv && srv.band ? '(' + srv.band + ')' : ''}`;
+  document.getElementById('kFreq').textContent = srv && srv.dl_freq_mhz ? `${srv.dl_freq_mhz} MHz | ARFCN ${srv.arfcn}` : (frame.override_label || '--');
+  document.getElementById('kRsrp').textContent = pt.rsrp_kalman != null ? `${pt.rsrp_kalman} dBm` : (pt.rsrp_raw != null ? `${pt.rsrp_raw} dBm` : '--');
+  document.getElementById('kRsrp').style.color = rsrpColor(pt.rsrp_kalman ?? pt.rsrp_raw);
+  document.getElementById('kRsrpRaw').textContent = `Raw: ${fmt(pt.rsrp_raw, ' dBm')} | Slope: ${fmt(pt.rsrp_slope, ' dB/s')}`;
+  document.getElementById('kSinr').textContent = `${fmt(pt.sinr_raw, ' dB')} / ${fmt(pt.rsrq_db, ' dB')}`;
+  document.getElementById('kQuality').textContent = `RF Score: ${fmt(pt.quality_score, '/100')}`;
+  document.getElementById('kPci').textContent = `PCI ${fmt(pt.pci)} | CI ${fmt(pt.ci)}`;
+  document.getElementById('kTa').textContent = `TA Dist: ${fmt(pt.ta_distance_m, ' m')} | Cells: ${pt.active_cells || 0}/${pt.total_cells || 0}`;
+  document.getElementById('kSpeed').textContent = `${fmt(((pt.speed_mps || 0) * 3.6).toFixed(1), ' km/h')}`;
+  document.getElementById('kLoc').textContent = (pt.smooth_lat != null) ? `${pt.smooth_lat.toFixed(5)}, ${pt.smooth_lon.toFixed(5)} (${loc.location_source || ''})` : 'No GPS fix';
+  document.getElementById('kCap').textContent = fmt(pt.shannon_mbps, ' Mbps');
+  document.getElementById('kDop').textContent = `Doppler: ${fmt(dop.max_doppler_hz, ' Hz')} | Dist: ${fmt(pt.total_distance_m, ' m')}`;
+
+  if (mapView.autoCenter && pt.smooth_lat != null && pt.smooth_lon != null) {
+    mapView.centerLat = pt.smooth_lat;
+    mapView.centerLon = pt.smooth_lon;
+  }
+
+  const dsp = stateData.dsp;
+  if (dsp && dsp.count) {
+    const outCnt = (dsp.outlier_indices || []).length;
+    const shStd = dsp.fading ? dsp.fading.shadowing_std_db : 0;
+    const ffStd = dsp.fading ? dsp.fading.fast_fading_std_db : 0;
+    document.getElementById('dspBadge').textContent = `Hampel Outliers: ${outCnt} | σ_sh=${shStd} dB | σ_fast=${ffStd} dB`;
+  }
+  document.getElementById('gnssBadge').textContent = `${loc.satellites_used || 0} used / ${(frame.gnss_satellites || []).length} sats`;
+  document.getElementById('providerRaw').textContent = JSON.stringify({ provider_status: prov, permissions: frame.permissions, network_metrics: frame.network_metrics }, null, 2);
+
+  renderTables(frame, summary.pci_audit);
+  drawAll();
+}
+
+function renderTables(frame, pciAudit) {
+  const cells = frame.cells || [];
+  const tbody = document.getElementById('cellsTbody');
+  tbody.innerHTML = cells.map(c => {
+    const pillCls = c.rat.includes('NR') ? 'nr' : (c.rat.includes('LTE') ? 'lte' : 'other');
+    const nodeTxt = c.gnb_id != null ? `gNB ${c.gnb_id}/${c.sector_id}` : (c.enb_id != null ? `eNB ${c.enb_id}/${c.sector_id}` : fmt(c.ci));
+    return `<tr>
+      <td>${c.registered ? '<span style="color:#34d399;">SERVING</span>' : c.connection_status}</td>
+      <td><span class="pill ${pillCls}">${c.rat}</span></td>
+      <td>${c.band || '--'}</td>
+      <td>${fmt(c.dl_freq_mhz)}</td>
+      <td>${fmt(c.pci)}</td>
+      <td>${nodeTxt}</td>
+      <td>${fmt(c.tac)}</td>
+      <td>${fmt(c.arfcn)}</td>
+      <td style="color:${rsrpColor(c.rsrp_dbm)}">${fmt(c.rsrp_dbm, ' dBm')}</td>
+      <td>${fmt(c.rsrq_db, ' dB')}</td>
+      <td>${fmt(c.sinr_db, ' dB')}</td>
+      <td>${fmt(c.ta_distance_m, ' m')}</td>
+      <td>${fmt(c.quality_score)}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13" style="color:var(--muted);">No hardware CellInfo records in current mode.</td></tr>';
+
+  if (pciAudit) {
+    const pb = document.getElementById('pciAuditBadge');
+    pb.textContent = `PCI Collisions: ${pciAudit.collision_count} | Mod-3 Conflicts: ${pciAudit.mod3_count}`;
+    pb.className = 'badge ' + (pciAudit.healthy ? 'ok' : 'warn');
+  }
+
+  document.getElementById('towersTbody').innerHTML = (stateData.towers || []).map(t => `<tr>
+    <td>${t.rat} ${t.band || ''}</td>
+    <td>${fmt(t.pci)}</td>
+    <td>${t.est_lat != null ? t.est_lat.toFixed(5) + ', ' + t.est_lon.toFixed(5) : '--'}</td>
+    <td>+/-${fmt(t.uncertainty_m, ' m')}</td>
+    <td>${t.method}</td>
+    <td style="color:${rsrpColor(t.max_rsrp_dbm)}">${fmt(t.max_rsrp_dbm, ' dBm')}</td>
+    <td>${t.sample_count}</td>
+    <td style="color:${t.active ? '#34d399' : '#f87171'}">${t.active ? 'ACTIVE' : 'INACTIVE'}</td>
+  </tr>`).join('');
+
+  document.getElementById('hoTbody').innerHTML = (stateData.handovers || []).slice().reverse().map(e => `<tr>
+    <td>${new Date(e.timestamp_ms).toLocaleTimeString()}</td>
+    <td><span class="pill ${e.event_type === 'PING_PONG' ? 'other' : 'nr'}">${e.event_type}</span></td>
+    <td>PCI ${fmt(e.from_pci)} → ${fmt(e.to_pci)}</td>
+    <td>${e.from_rsrp_dbm != null && e.to_rsrp_dbm != null ? (e.to_rsrp_dbm - e.from_rsrp_dbm).toFixed(1) + ' dB' : '--'}</td>
+    <td>${e.details || ''}</td>
+  </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">No handovers or A3 events yet.</td></tr>';
+}
+
+// --- Slippy OSM Tile + Vector RF Geo-Map Canvas ---
+function latLonToWorldPx(lat, lon, zoom) {
+  const scale = 256 * Math.pow(2, zoom);
+  const x = ((lon + 180) / 360) * scale;
+  const sinLat = Math.sin(lat * Math.PI / 180);
+  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+  return [x, y];
+}
+
+function getTileImg(z, tx, ty) {
+  const n = Math.pow(2, z);
+  const wx = ((tx % n) + n) % n;
+  if (ty < 0 || ty >= n) return null;
+  const key = `${z}/${wx}/${ty}`;
+  if (tileCache.has(key)) return tileCache.get(key);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.loaded = false;
+  img.failed = false;
+  img.onload = () => { img.loaded = true; drawGeoMap(); };
+  img.onerror = () => { img.failed = true; };
+  img.src = `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`;
+  tileCache.set(key, img);
+  return img;
+}
+
+function drawGeoMap() {
+  const c = document.getElementById('geoCanvas');
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 600, h = c.clientHeight || 380;
+  if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#060a11';
+  ctx.fillRect(0, 0, w, h);
+
+  const zInt = Math.max(3, Math.min(18, Math.round(mapView.zoom)));
+  const [cx, cy] = latLonToWorldPx(mapView.centerLat, mapView.centerLon, zInt);
+  const toScreen = (lat, lon) => {
+    const [px, py] = latLonToWorldPx(lat, lon, zInt);
+    return [w / 2 + (px - cx), h / 2 + (py - cy)];
+  };
+
+  // Draw OSM tiles (dark-inverted) if online, plus clean metric grid fallback
+  const minTx = Math.floor((cx - w / 2) / 256);
+  const maxTx = Math.floor((cx + w / 2) / 256);
+  const minTy = Math.floor((cy - h / 2) / 256);
+  const maxTy = Math.floor((cy + h / 2) / 256);
+
+  ctx.save();
+  ctx.filter = 'invert(92%) hue-rotate(180deg) brightness(0.75) contrast(1.08)';
+  for (let tx = minTx; tx <= maxTx; tx++) {
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      const img = getTileImg(zInt, tx, ty);
+      const sx = w / 2 + (tx * 256 - cx);
+      const sy = h / 2 + (ty * 256 - cy);
+      if (img && img.loaded) {
+        ctx.drawImage(img, sx, sy, 256, 256);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Subtle dark-ops RF grid overlay
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+  const metersPerPx = (156543.03392 * Math.cos(mapView.centerLat * Math.PI / 180)) / Math.pow(2, zInt);
+
+  // Draw UE trajectory colored by RSRP
+  const tl = stateData.timeline || [];
+  for (let i = 1; i < tl.length; i++) {
+    const a = tl[i - 1], b = tl[i];
+    const alat = a.smooth_lat ?? a.lat, alon = a.smooth_lon ?? a.lon;
+    const blat = b.smooth_lat ?? b.lat, blon = b.smooth_lon ?? b.lon;
+    if (alat == null || blat == null) continue;
+    const [x1, y1] = toScreen(alat, alon);
+    const [x2, y2] = toScreen(blat, blon);
+    ctx.strokeStyle = rsrpColor(b.rsrp_kalman ?? b.rsrp_raw);
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Draw estimated Cell Towers + uncertainty + sector azimuth wedge
+  for (const tw of (stateData.towers || [])) {
+    if (tw.est_lat == null || tw.est_lon == null) continue;
+    const [tx, ty] = toScreen(tw.est_lat, tw.est_lon);
+    const uncPx = Math.min(180, Math.max(12, (tw.uncertainty_m || 200) / Math.max(0.1, metersPerPx)));
+
+    ctx.strokeStyle = tw.rat.includes('NR') ? 'rgba(56, 189, 248, 0.35)' : 'rgba(52, 211, 153, 0.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(tx, ty, uncPx, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (tw.estimated_azimuth_deg != null) {
+      const ang = (tw.estimated_azimuth_deg - 90) * Math.PI / 180;
+      ctx.fillStyle = tw.rat.includes('NR') ? 'rgba(56,189,248,0.14)' : 'rgba(52,211,153,0.14)';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.arc(tx, ty, Math.max(28, uncPx * 0.7), ang - 0.55, ang + 0.55);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Diamond / triangle tower marker
+    ctx.fillStyle = tw.active ? (tw.rat.includes('NR') ? '#38bdf8' : '#34d399') : '#f87171';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 7, ty); ctx.lineTo(tx, ty + 8); ctx.lineTo(tx - 7, ty);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#060a11'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText(`${tw.rat} PCI:${tw.pci ?? '--'}`, tx + 10, ty + 3);
+  }
+
+  // Draw current UE marker + TA ring
+  const latestPt = tl.length ? tl[tl.length - 1] : null;
+  if (latestPt && (latestPt.smooth_lat ?? latestPt.lat) != null) {
+    const [ux, uy] = toScreen(latestPt.smooth_lat ?? latestPt.lat, latestPt.smooth_lon ?? latestPt.lon);
+    if (latestPt.ta_distance_m != null) {
+      const taPx = Math.min(250, latestPt.ta_distance_m / Math.max(0.1, metersPerPx));
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ux, uy, taPx, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.beginPath(); ctx.arc(ux, uy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(ux, uy, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // HUD scale bar
+  const barMeters = 200;
+  const barPx = Math.max(24, Math.min(160, barMeters / Math.max(0.1, metersPerPx)));
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+  ctx.fillRect(12, h - 32, barPx + 62, 22);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(18, h - 18); ctx.lineTo(18 + barPx, h - 18); ctx.stroke();
+  ctx.fillStyle = '#e2e8f0'; ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText(`${Math.round(barPx * metersPerPx)} m`, 24 + barPx, h - 15);
+}
+
+function drawScope() {
+  const c = document.getElementById('scopeCanvas');
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 500, h = c.clientHeight || 260;
+  if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#060a11'; ctx.fillRect(0, 0, w, h);
+
+  const pts = (stateData.timeline || []).filter(p => p.rsrp_raw != null).slice(-120);
+  if (!pts.length) {
+    ctx.fillStyle = '#64748b'; ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText('Awaiting RSRP samples (enable Bridge APK or select 3GPP 5G Drive Sim)...', 20, h / 2);
+    return;
+  }
+
+  const pl = 46, pr = 16, pt = 18, pb = 24;
+  const pw = w - pl - pr, ph = h - pt - pb;
+  const mapX = i => pl + (i / Math.max(1, pts.length - 1)) * pw;
+  const mapY = v => pt + (1 - (Math.max(-130, Math.min(-50, v)) + 130) / 80) * ph;
+
+  for (const dbm of [-120, -105, -90, -75, -60]) {
+    const y = mapY(dbm);
+    ctx.strokeStyle = dbm === -105 ? 'rgba(239,68,68,0.6)' : '#131d2e';
+    ctx.setLineDash(dbm === -105 ? [4, 4] : []);
+    ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(w - pr, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText(String(dbm), 8, y + 3);
+  }
+
+  // Raw RSRP
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  pts.forEach((p, i) => { i === 0 ? ctx.moveTo(mapX(i), mapY(p.rsrp_raw)) : ctx.lineTo(mapX(i), mapY(p.rsrp_raw)); });
+  ctx.stroke();
+
+  // Adaptive Kalman RSRP
+  ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const val = p.rsrp_kalman ?? p.rsrp_raw;
+    i === 0 ? ctx.moveTo(mapX(i), mapY(val)) : ctx.lineTo(mapX(i), mapY(val));
+  });
+  ctx.stroke();
+
+  // Anomaly markers
+  pts.forEach((p, i) => {
+    if (p.rsrp_anomaly) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(mapX(i), mapY(p.rsrp_raw), 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+}
+
+function drawSkyplot() {
+  const c = document.getElementById('skyCanvas');
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 400, h = c.clientHeight || 240;
+  if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#060a11'; ctx.fillRect(0, 0, w, h);
+
+  const cx = Math.min(w * 0.34, h * 0.5 + 10), cy = h / 2, rMax = Math.min(cx - 24, h / 2 - 20);
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+  [1, 0.66, 0.33].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, rMax * f, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.beginPath(); ctx.moveTo(cx - rMax, cy); ctx.lineTo(cx + rMax, cy); ctx.moveTo(cx, cy - rMax); ctx.lineTo(cx, cy + rMax); ctx.stroke();
+
+  const sats = (((stateData.latest || {}).frame || {}).gnss_satellites) || [];
+  const colors = { GPS: '#34d399', GALILEO: '#38bdf8', BEIDOU: '#f59e0b', GLONASS: '#a78bfa', NAVIC: '#fb7185' };
+  sats.forEach((s, idx) => {
+    const r = ((90 - Math.max(0, Math.min(90, s.elevation_deg))) / 90) * rMax;
+    const rad = (s.azimuth_deg - 90) * Math.PI / 180;
+    const sx = cx + r * Math.cos(rad), sy = cy + r * Math.sin(rad);
+    ctx.fillStyle = colors[s.constellation] || '#cbd5e1';
+    ctx.globalAlpha = s.used_in_fix ? 1.0 : 0.45;
+    ctx.beginPath(); ctx.arc(sx, sy, s.used_in_fix ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1.0;
+    ctx.font = '9px ui-monospace, monospace';
+    ctx.fillText(`${s.constellation[0]}${s.svid}`, sx + 6, sy + 3);
+  });
+
+  // Right side C/N0 bars
+  const bx = cx + rMax + 26, bw = Math.max(80, w - bx - 16);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('GNSS C/N0 (dB-Hz)', bx, 20);
+  sats.slice(0, 8).forEach((s, i) => {
+    const y = 32 + i * 22;
+    ctx.fillStyle = '#111b2e'; ctx.fillRect(bx, y, bw, 14);
+    const fillW = Math.min(bw, (s.cn0_dbhz / 50) * bw);
+    ctx.fillStyle = colors[s.constellation] || '#38bdf8';
+    ctx.fillRect(bx, y, fillW, 14);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`${s.constellation.slice(0,3)}-${s.svid}: ${s.cn0_dbhz}`, bx + 5, y + 11);
+  });
+}
+
+function drawAll() { drawGeoMap(); drawScope(); drawSkyplot(); }
+
+function zoomMap(factor) { mapView.zoom = Math.max(3, Math.min(18, mapView.zoom + (factor > 1 ? 1 : -1))); drawGeoMap(); }
+function recenterMap() { mapView.autoCenter = true; const tl = stateData.timeline; if (tl.length) { const p = tl[tl.length - 1]; if (p.smooth_lat != null) { mapView.centerLat = p.smooth_lat; mapView.centerLon = p.smooth_lon; } } drawGeoMap(); }
+
+const geoCanvas = document.getElementById('geoCanvas');
+geoCanvas.addEventListener('mousedown', e => { dragging = true; dragLast = [e.clientX, e.clientY]; mapView.autoCenter = false; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!dragging || !dragLast) return;
+  const dx = e.clientX - dragLast[0], dy = e.clientY - dragLast[1];
+  dragLast = [e.clientX, e.clientY];
+  const zInt = Math.max(3, Math.min(18, Math.round(mapView.zoom)));
+  const scale = 256 * Math.pow(2, zInt);
+  mapView.centerLon -= (dx / scale) * 360;
+  const dLat = (dy / scale) * 360 * Math.cos(mapView.centerLat * Math.PI / 180);
+  mapView.centerLat = Math.max(-85, Math.min(85, mapView.centerLat + dLat));
+  drawGeoMap();
+});
+
+async function manualSample() {
+  const r = await fetch('/api/sample?refresh=1');
+  updateUI(await r.json());
+}
+async function switchMode(mode) {
+  document.getElementById('modeSelect').value = mode;
+  const r = await fetch('/api/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
+  const data = await r.json();
+  stateData.timeline = [];
+  updateUI(data);
+}
+document.getElementById('modeSelect').addEventListener('change', e => switchMode(e.target.value));
+
+async function resetTrace() {
+  const r = await fetch('/api/reset', { method: 'POST' });
+  stateData.timeline = [];
+  updateUI(await r.json());
+}
+
+// Calculators
+async function runLinkBudget() {
+  const body = {
+    freq_mhz: +document.getElementById('lbFreq').value,
+    bandwidth_mhz: +document.getElementById('lbBw').value,
+    tx_power_dbm: +document.getElementById('lbTx').value,
+    tx_antenna_gain_dbi: +document.getElementById('lbGain').value,
+    distance_m: +document.getElementById('lbDist').value,
+    scenario: document.getElementById('lbScen').value,
+  };
+  const [lb, pl] = await Promise.all([
+    fetch('/api/rf/link-budget', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) }).then(r => r.json()),
+    fetch('/api/rf/pathloss', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ freq_mhz: body.freq_mhz, scenario: body.scenario }) }).then(r => r.json()),
+  ]);
+  document.getElementById('lbOut').textContent = JSON.stringify(lb, null, 2);
+  drawPathlossChart(pl);
+}
+
+function drawPathlossChart(pl) {
+  const c = document.getElementById('plCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 400, h = c.clientHeight || 250;
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#060a11'; ctx.fillRect(0, 0, w, h);
+  const ds = pl.distances_m || [];
+  if (!ds.length) return;
+  const padL = 44, padR = 14, padT = 20, padB = 26, pw = w - padL - padR, ph = h - padT - padB;
+  const mapX = i => padL + (i / (ds.length - 1)) * pw;
+  const mapY = v => padT + (1 - (Math.max(50, Math.min(180, v)) - 50) / 130) * ph;
+  const plot = (arr, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+    arr.forEach((v, i) => i === 0 ? ctx.moveTo(mapX(i), mapY(v)) : ctx.lineTo(mapX(i), mapY(v)));
+    ctx.stroke();
+  };
+  plot(pl.fspl_db, '#94a3b8'); plot(pl.los_db, '#34d399'); plot(pl.nlos_db, '#f59e0b');
+  ctx.fillStyle = '#e2e8f0'; ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('Pathloss (dB): FSPL(Gray) | 3GPP LOS(Green) | 3GPP NLOS(Amber)', padL, 14);
+}
+
+async function runNrThroughput() {
+  const body = {
+    bandwidth_mhz: +document.getElementById('nrBw').value,
+    scs_khz: +document.getElementById('nrScs').value,
+    mimo_layers: +document.getElementById('nrLayers').value,
+    modulation_order_qm: +document.getElementById('nrQm').value,
+    num_cc: +document.getElementById('nrCc').value,
+    sinr_db: +document.getElementById('nrSinr').value,
+  };
+  const res = await fetch('/api/rf/nr-throughput', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json());
+  document.getElementById('nrOut').textContent = JSON.stringify(res, null, 2);
+}
+
+async function runBandLookup() {
+  const fVal = document.getElementById('blFreq').value;
+  const body = {
+    rat: document.getElementById('blRat').value,
+    arfcn: fVal ? null : +document.getElementById('blArfcn').value,
+    freq_mhz: fVal ? +fVal : null,
+    ci: document.getElementById('blCi').value ? +document.getElementById('blCi').value : null,
+  };
+  const res = await fetch('/api/rf/band-lookup', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json());
+  document.getElementById('blOut').textContent = JSON.stringify(res, null, 2);
+}
+
+async function runFresnelAndExposure() {
+  const [fr, ex] = await Promise.all([
+    fetch('/api/rf/fresnel', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ distance_km: +document.getElementById('frDist').value, freq_mhz: +document.getElementById('frFreq').value }) }).then(r => r.json()),
+    fetch('/api/rf/exposure', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ eirp_dbm: +document.getElementById('exEirp').value, distance_m: +document.getElementById('exDist').value, freq_mhz: +document.getElementById('frFreq').value, unit_dbm: +document.getElementById('exDbm').value }) }).then(r => r.json()),
+  ]);
+  document.getElementById('frOut').textContent = JSON.stringify({ fresnel_zone: fr, icnirp_and_units: ex }, null, 2);
+}
+
+async function importLog() {
+  const content = document.getElementById('importArea').value;
+  const res = await fetch('/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ content, reset_before: true }) }).then(r => r.json());
+  document.getElementById('importOut').textContent = JSON.stringify(res, null, 2);
+  const full = await fetch('/api/state').then(r => r.json());
+  updateUI(full);
+}
+
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws/live`);
+  ws.onopen = () => { document.getElementById('wsDot').style.background = '#34d399'; };
+  ws.onmessage = ev => {
+    try { updateUI(JSON.parse(ev.data)); } catch {}
+  };
+  ws.onclose = () => {
+    document.getElementById('wsDot').style.background = '#f59e0b';
+    setTimeout(connectWs, 2500);
+  };
+}
+
+window.addEventListener('resize', drawAll);
+fetch('/api/state').then(r => r.json()).then(data => {
+  if (data.provider_status && data.provider_status.mode) {
+    document.getElementById('modeSelect').value = data.provider_status.mode;
+  }
+  updateUI(data);
+  connectWs();
+});
+</script>
+</body>
+</html>

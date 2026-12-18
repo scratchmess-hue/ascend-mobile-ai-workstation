@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antigravity.omni/protocol/sandbox-protocol.schema.json",
+  "title": "Antigravity Omni Remote Sandbox Daemon Protocol",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["protocolVersion", "id", "timestampMs", "kind"],
+  "properties": {
+    "protocolVersion": { "const": "1.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string" },
+    "timestampMs": { "type": "integer", "minimum": 0 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "auth.hello",
+        "auth.ok",
+        "auth.error",
+        "pty.open",
+        "pty.input",
+        "pty.resize",
+        "pty.output",
+        "pty.exit",
+        "fs.read",
+        "fs.write",
+        "fs.list",
+        "fs.patch",
+        "fs.search_ripgrep",
+        "git.status",
+        "git.diff",
+        "git.commit",
+        "git.checkpoint",
+        "git.rollback",
+        "browser.start",
+        "browser.action",
+        "browser.frame",
+        "browser.stop",
+        "apk.build",
+        "apk.progress",
+        "apk.chunk",
+        "apk.ready",
+        "mcp.bridge_request",
+        "mcp.bridge_response",
+        "rpc.response",
+        "rpc.error",
+        "heartbeat.ping",
+        "heartbeat.pong"
+      ]
+    },
+    "payload": { "type": "object" }
+  },
+  "$defs": {
+    "AuthHello": {
+      "type": "object",
+      "required": ["deviceId", "bearerToken", "clientVersion"],
+      "properties": {
+        "deviceId": { "type": "string" },
+        "bearerToken": { "type": "string" },
+        "clientVersion": { "type": "string" },
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "PtyOpen": {
+      "type": "object",
+      "required": ["sessionId", "cols", "rows"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "cwd": { "type": "string" },
+        "command": { "type": "string" },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "cols": { "type": "integer", "minimum": 20, "maximum": 500 },
+        "rows": { "type": "integer", "minimum": 5, "maximum": 200 }
+      }
+    },
+    "RipgrepQuery": {
+      "type": "object",
+      "required": ["pattern"],
+      "properties": {
+        "pattern": { "type": "string" },
+        "path": { "type": "string", "default": "." },
+        "glob": { "type": "string" },
+        "maxResults": { "type": "integer", "minimum": 1, "maximum": 500, "default": 100 },
+        "caseSensitive": { "type": "boolean", "default": false }
+      }
+    },
+    "BrowserFrame": {
+      "type": "object",
+      "required": ["sessionId", "seq", "width", "height", "mimeType", "dataBase64"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "cursorX": { "type": "integer" },
+        "cursorY": { "type": "integer" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "dataBase64": { "type": "string" }
+      }
+    },
+    "ApkBuildRequest": {
+      "type": "object",
+      "required": ["projectPath", "gradleTask"],
+      "properties": {
+        "projectPath": { "type": "string" },
+        "gradleTask": { "type": "string", "default": ":app:assembleDebug" },
+        "module": { "type": "string", "default": "app" },
+        "packageName": { "type": "string" },
+        "chunkSizeBytes": { "type": "integer", "minimum": 16384, "maximum": 1048576, "default": 262144 }
+      }
+    },
+    "ApkChunk": {
+      "type": "object",
+      "required": ["buildId", "chunkIndex", "totalChunks", "sha256", "dataBase64"],
+      "properties": {
+        "buildId": { "type": "string" },
+        "chunkIndex": { "type": "integer", "minimum": 0 },
+        "totalChunks": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string" },
+        "dataBase64": { "type": "string" }
+      }
+    }
+  }
+}

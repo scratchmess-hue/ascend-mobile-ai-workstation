@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IDA Workbench & Polyglot Studio</title>
+<style>
+  :root {
+    --bg: #0c0f16;
+    --panel: #131824;
+    --panel2: #192031;
+    --border: #28324a;
+    --text: #e6edf7;
+    --muted: #8a99b8;
+    --accent: #4fa3ff;
+    --green: #3ddc97;
+    --red: #ff6b6b;
+    --amber: #f7b955;
+    --purple: #b88cff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; font-size: 13px; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 700; color: var(--accent); letter-spacing: 0.3px; margin-right: 6px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tab { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  .tab.active { background: var(--accent); color: #08101c; border-color: var(--accent); }
+  .spacer { flex: 1; }
+  .btn { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #08101c; border-color: var(--accent); }
+  .btn.green { background: var(--green); color: #061812; border-color: var(--green); }
+  select, input, textarea { background: #0a0d14; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .view.active { display: flex; flex-direction: column; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--panel2); border-bottom: 1px solid var(--border); align-items: center; }
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; grid-template-rows: 190px 1fr; } }
+  .sidebar { border-right: 1px solid var(--border); overflow-y: auto; background: var(--panel); padding: 6px; }
+  .subtabs { display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+  .subtab { background: #0a0d14; border: 1px solid var(--border); color: var(--muted); padding: 3px 7px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+  .subtab.active { border-color: var(--accent); color: var(--accent); }
+  .item { padding: 5px 7px; border-radius: 5px; cursor: pointer; font-family: var(--mono); font-size: 11.5px; display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .item:hover { background: var(--panel2); }
+  .item.active { background: rgba(79,163,255,0.18); color: var(--accent); }
+  .item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta { color: var(--muted); font-size: 10.5px; flex-shrink: 0; }
+  .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .pane-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); align-items: center; }
+  .code-area { flex: 1; overflow: auto; padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; background: #090c12; }
+  .grid2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; overflow: auto; }
+  @media (max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .card h3 { margin: 0; font-size: 13px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+  textarea.code { width: 100%; min-height: 180px; flex: 1; resize: vertical; }
+  pre.out { margin: 0; background: #080b10; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 11.5px; overflow: auto; max-height: 360px; white-space: pre-wrap; word-break: break-word; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-family: var(--mono); background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+  .badge.ok { color: var(--green); border-color: rgba(61,220,151,0.35); }
+  .badge.warn { color: var(--amber); border-color: rgba(247,185,85,0.35); }
+  .cfg-wrap { flex: 1; overflow: auto; background: #070a0f; position: relative; }
+  .status-line { padding: 4px 12px; font-size: 11px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--border); display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">IDA // Polyglot Studio</span>
+  <div class="tabs">
+    <button class="tab active" data-view="ida">IDA Disasm & CFG</button>
+    <button class="tab" data-view="decoders">Decoders & Unicorn</button>
+    <button class="tab" data-view="polyglot">Polyglot Compilers</button>
+    <button class="tab" data-view="quantum">Quantum & AI/ML</button>
+    <button class="tab" data-view="proot">Linux PRoot & System</button>
+    <button class="tab" data-view="tools">Toolchains</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn green" id="btnHandoff" title="Save active IDA context for Antigravity">Send to Antigravity</button>
+</header>
+
+<main>
+  <!-- TAB 1: IDA WORKBENCH -->
+  <section class="view active" id="view-ida">
+    <div class="toolbar">
+      <select id="filePicker" style="max-width: 240px;"></select>
+      <input id="binPath" placeholder="/path/to/binary.elf | .so | .apk | .wasm | .jar" style="flex: 1; min-width: 210px;" />
+      <button class="btn primary" id="btnAnalyze">Analyze</button>
+      <button class="btn" id="btnRefreshFiles">Scan Workspace</button>
+    </div>
+    <div class="split">
+      <div class="sidebar">
+        <div class="subtabs" id="sideTabs">
+          <button class="subtab active" data-side="funcs">Funcs</button>
+          <button class="subtab" data-side="strings">Strings</button>
+          <button class="subtab" data-side="imports">Imports</button>
+          <button class="subtab" data-side="sections">Sections</button>
+        </div>
+        <input id="sideFilter" placeholder="Filter..." style="width: 100%; margin-bottom: 6px;" />
+        <div id="sideList"></div>
+      </div>
+      <div class="workspace">
+        <div class="pane-bar">
+          <button class="subtab active" data-pane="disasm">Disassembly</button>
+          <button class="subtab" data-pane="decompile">Decompile (Pseudo-C / Java / Wasm)</button>
+          <button class="subtab" data-pane="cfg">CFG Graph</button>
+          <button class="subtab" data-pane="hex">Hex Dump</button>
+          <button class="subtab" data-pane="scan">YARA & Binwalk</button>
+          <span class="spacer"></span>
+          <span id="binSummary" class="badge">No binary loaded</span>
+        </div>
+        <div id="pane-disasm" class="code-area">Select a binary and click Analyze to load functions, disassembly, CFG, and decompiler output.</div>
+        <div id="pane-decompile" class="code-area" style="display:none;"></div>
+        <div id="pane-cfg" class="cfg-wrap" style="display:none;"></div>
+        <div id="pane-hex" class="code-area" style="display:none;"></div>
+        <div id="pane-scan" class="code-area" style="display:none;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DECODERS & UNICORN EMULATOR -->
+  <section class="view" id="view-decoders">
+    <div class="grid2">
+      <div class="card">
+        <h3>Universal Protocol & Payload Decoder
+          <select id="decMode">
+            <option value="protobuf">Protobuf Raw (no .proto)</option>
+            <option value="asn1">ASN.1 BER/DER TLV</option>
+            <option value="cbor">CBOR Binary</option>
+            <option value="msgpack">MessagePack</option>
+            <option value="x509">X.509 Certificate (PEM/DER)</option>
+            <option value="jwt">JWT Token</option>
+            <option value="xor_bruteforce">XOR Single-Byte Bruteforce</option>
+            <option value="xor_key">XOR Repeating Key</option>
+            <option value="base64">Base64</option>
+            <option value="base32">Base32</option>
+            <option value="base85">Base85</option>
+            <option value="hex">Hex -> UTF-8</option>
+            <option value="url">URL Decode</option>
+            <option value="gzip">Gzip Decompress (hex/b64)</option>
+            <option value="zlib">Zlib Decompress</option>
+            <option value="zstd">Zstd Decompress</option>
+          </select>
+        </h3>
+        <div style="display:flex; gap:6px;">
+          <select id="decFmt"><option value="auto">Input: Auto</option><option value="hex">Hex</option><option value="base64">Base64</option><option value="utf8">UTF-8</option></select>
+          <input id="decKey" placeholder="XOR key (optional)" style="flex:1;" />
+          <button class="btn primary" id="btnDecode">Decode</button>
+        </div>
+        <textarea id="decInput" class="code" style="min-height:110px;" placeholder="Paste hex, base64, JWT, raw protobuf bytes, ASN.1 DER...">08 96 01 12 0b 41 6e 74 69 67 72 61 76 69 74 79</textarea>
+        <pre id="decOut" class="out"></pre>
+      </div>
+
+      <div class="card">
+        <h3>Capstone Disasm / Assembler + Unicorn CPU Emulator
+          <select id="emuArch">
+            <option value="arm64">ARM64 (AArch64)</option>
+            <option value="x86_64">x86_64</option>
+            <option value="x86">x86 (32-bit)</option>
+            <option value="arm">ARM32</option>
+            <option value="thumb">ARM Thumb</option>
+            <option value="riscv64">RISC-V 64</option>
+          </select>
+        </h3>
+        <textarea id="asmText" class="code" style="min-height:85px;" placeholder="Assembly instructions (one per line)...">mov x0, 21
+add x0, x0, x0
+mov x1, 7</textarea>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" id="btnAsmBuild">Assemble -> Hex</button>
+          <button class="btn" id="btnAsmDisasm">Disassemble Hex</button>
+          <button class="btn primary" id="btnEmulate">Emulate in Unicorn</button>
+        </div>
+        <input id="emuHex" placeholder="Machine code hex bytes..." value="a00280d20000008b" />
+        <input id="emuRegs" placeholder='Initial regs JSON e.g. {"X0": 10}' value="{}" />
+        <pre id="emuOut" class="out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: POLYGLOT COMPILERS -->
+  <section class="view" id="view-polyglot">
+    <div class="grid2">
+      <div class="card">
+        <h3>Source Editor
+          <select id="polyLang">
+            <option value="rust">Rust (rustc 1.100)</option>
+            <option value="go">Go (go 1.27)</option>
+            <option value="zig">Zig (zig 0.17)</option>
+            <option value="c">C (clang-21)</option>
+            <option value="tcc">C (TinyCC instant)</option>
+            <option value="cpp">C++20 (clang++-21)</option>
+            <option value="nasm_x86_64">NASM x86_64 + QEMU</option>
+            <option value="wat">WebAssembly (WAT -> Wasmtime)</option>
+            <option value="lua">Lua 5.4</option>
+            <option value="luajit">LuaJIT</option>
+            <option value="kotlin">Kotlin (kotlinc)</option>
+            <option value="java">Java 25</option>
+          </select>
+        </h3>
+        <textarea id="polyCode" class="code"></textarea>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn primary" id="btnCompileRun">Compile & Run</button>
+          <button class="btn green" id="btnCompileIda">Compile & Open in IDA View</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Execution Output & Disassembly Preview</h3>
+        <pre id="polyOut" class="out" style="max-height: 100%; flex: 1;">Click Compile & Run to build and execute natively on Android 15 aarch64 (or QEMU/Wasmtime).</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: QUANTUM & AI/ML -->
+  <section class="view" id="view-quantum">
+    <div class="grid2">
+      <div class="card">
+        <h3>Quantum Computing Simulator (OpenQASM & Algorithms)
+          <select id="qAlg">
+            <option value="qasm">Custom OpenQASM 2.0/3.0</option>
+            <option value="bell">Bell Entanglement |Phi+></option>
+            <option value="ghz">GHZ State (4 Qubits)</option>
+            <option value="teleport">Quantum Teleportation</option>
+            <option value="bernstein_vazirani">Bernstein-Vazirani (1011)</option>
+            <option value="grover">Grover Search |101></option>
+            <option value="qft">Quantum Fourier Transform</option>
+            <option value="vqe">VQE Ground Energy Solver</option>
+          </select>
+        </h3>
+        <textarea id="qasmCode" class="code" style="min-height:110px;">OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[3];
+creg c[3];
+h q[0];
+cx q[0],q[1];
+cx q[1],q[2];
+measure q -> c;</textarea>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <input id="qNoise" type="number" step="0.01" min="0" max="0.2" value="0" style="width:90px;" title="Depolarizing noise p" />
+          <button class="btn primary" id="btnRunQuantum">Simulate Quantum Circuit</button>
+        </div>
+        <pre id="qOut" class="out"></pre>
+      </div>
+      <div class="card">
+        <h3>Local AI / ML Arsenal (ARMv8.2 NEON, PyTorch, ONNX, Llama.cpp Vulkan)</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" id="btnAiInv">Inspect AI/ML Stack</button>
+          <button class="btn primary" id="btnTrainMlp">Train NEON XOR MLP</button>
+          <button class="btn green" id="btnTrainTorch">Train PyTorch Net</button>
+        </div>
+        <pre id="aiOut" class="out" style="max-height:100%; flex:1;"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: LINUX PROOT & SYSTEM -->
+  <section class="view" id="view-proot">
+    <div class="grid2">
+      <div class="card">
+        <h3>PRoot Standard Linux FHS Shell (/usr, /bin, /lib, /etc, /workspace)</h3>
+        <div style="display:flex; gap:6px;">
+          <input id="prootCmd" value="ls -la /usr/bin /workspace | head -n 20" style="flex:1;" />
+          <button class="btn primary" id="btnProotRun">Run in PRoot</button>
+        </div>
+        <pre id="prootOut" class="out" style="max-height:100%; flex:1;"></pre>
+      </div>
+      <div class="card">
+        <h3>Whole-System Authorized Agentic Channels
+          <button class="btn" id="btnSysStatus">Refresh</button>
+        </h3>
+        <pre id="sysOut" class="out" style="max-height:100%; flex:1;"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: TOOLCHAIN INVENTORY -->
+  <section class="view" id="view-tools">
+    <div class="toolbar">
+      <button class="btn primary" id="btnReloadInv">Refresh Inventory</button>
+      <span id="invSummary" class="badge">Loading...</span>
+    </div>
+    <div style="padding:10px; overflow:auto; flex:1;">
+      <pre id="invOut" class="out" style="max-height:none;"></pre>
+    </div>
+  </section>
+</main>
+
+<div class="status-line">
+  <span id="statusText">Ready</span>
+</div>
+
+<script>
+const SAMPLES = {
+  rust: `fn fib(n: u64) -> u64 { if n < 2 { n } else { fib(n-1) + fib(n-2) } }\nfn main() { println!("Rust on Android aarch64: fib(12)={}", fib(12)); }`,
+  go: `package main\nimport "fmt"\nfunc main() { fmt.Println("Go 1.27 running natively on ARM64!") }`,
+  zig: `const std = @import("std");\npub fn main() !void {\n  std.debug.print("Zig 0.17 compiled & executed!\\n", .{});\n}`,
+  c: `#include <stdio.h>\nint add(int a, int b) { return a + b; }\nint main() { printf("Clang C: 19 + 23 = %d\\n", add(19, 23)); return 0; }`,
+  tcc: `#include <stdio.h>\nint main() { printf("TinyCC instant compile!\\n"); return 0; }`,
+  cpp: `#include <iostream>\n#include <vector>\nint main() { std::vector<int> v{1,2,3,4}; std::cout << "C++20 size=" << v.size() << "\\n"; }`,
+  nasm_x86_64: `global _start\nsection .data\n  msg db "Hello from x86_64 NASM inside QEMU on ARM64!", 10\n  len equ $ - msg\nsection .text\n_start:\n  mov rax, 1\n  mov rdi, 1\n  mov rsi, msg\n  mov rdx, len\n  syscall\n  mov rax, 60\n  xor rdi, rdi\n  syscall`,
+  wat: `(module\n  (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))\n  (memory (export "memory") 1)\n  (data (i32.const 8) "Hello from WebAssembly!\\n")\n  (func (export "_start")\n    (i32.store (i32.const 0) (i32.const 8))\n    (i32.store (i32.const 4) (i32.const 24))\n    (drop (call $fd_write (i32.const 1) (i32.const 0) (i32.const 1) (i32.const 200)))\n  )\n)`,
+  lua: `print("Lua 5.4 ready! 2^10 =", 2^10)`,
+  luajit: `local ffi = require("ffi"); print("LuaJIT JIT active! 6*7 =", 6*7)`,
+  kotlin: `fun main() { println("Kotlin compiled & running on Java 25!") }`,
+  java: `public class Main { public static void main(String[] a) { System.out.println("Java 25 running cleanly!"); } }`,
+};
+
+let currentAnalysis = null;
+let currentSideTab = 'funcs';
+let currentPane = 'disasm';
+let currentFunc = 'entry0';
+let lastDisasm = '';
+let lastDecomp = '';
+
+async function api(path, body = null) {
+  const opts = body !== null
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const r = await fetch(path, opts);
+  return await r.json();
+}
+
+function setStatus(msg) {
+  document.getElementById('statusText').textContent = msg;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+document.querySelectorAll('.tab').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    if (btn.dataset.view === 'tools') loadInventory();
+    if (btn.dataset.view === 'quantum') loadAiInv();
+    if (btn.dataset.view === 'proot') loadSysStatus();
+  };
+});
+
+document.querySelectorAll('#sideTabs .subtab').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('#sideTabs .subtab').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSideTab = btn.dataset.side;
+    renderSidebar();
+  };
+});
+
+document.querySelectorAll('[data-pane]').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-pane]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPane = btn.dataset.pane;
+    for (const p of ['disasm', 'decompile', 'cfg', 'hex', 'scan']) {
+      document.getElementById('pane-' + p).style.display = p === currentPane ? '' : 'none';
+    }
+    loadActivePane();
+  };
+});
+
+document.getElementById('sideFilter').oninput = renderSidebar;
+
+async function refreshFiles() {
+  const res = await api('/api/files');
+  const sel = document.getElementById('filePicker');
+  sel.innerHTML = '<option value="">-- Workspace Binaries --</option>';
+  for (const f of res.files || []) {
+    const opt = document.createElement('option');
+    opt.value = f.path;
+    opt.textContent = `${f.rel} (${(f.size / 1024).toFixed(1)} KB)`;
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => {
+    if (sel.value) {
+      document.getElementById('binPath').value = sel.value;
+      analyzeBinary();
+    }
+  };
+}
+
+async function analyzeBinary() {
+  const p = document.getElementById('binPath').value.trim();
+  if (!p) return;
+  setStatus('Analyzing ' + p + ' ...');
+  const res = await api('/api/analyze', { path: p });
+  if (!res.ok) {
+    setStatus('Error: ' + (res.error || 'Analysis failed'));
+    document.getElementById('pane-disasm').textContent = JSON.stringify(res, null, 2);
+    return;
+  }
+  currentAnalysis = res;
+  const binInfo = res.info?.bin || {};
+  document.getElementById('binSummary').textContent =
+    `${res.name} | ${binInfo.arch || res.kind} ${binInfo.bits || ''} | ${res.functionCount} funcs`;
+  currentFunc = res.functions?.[0]?.name || 'entry0';
+  for (const f of res.functions || []) {
+    if (f.name === 'main' || f.name.endsWith('.main')) { currentFunc = f.name; break; }
+  }
+  renderSidebar();
+  await loadActivePane();
+  setStatus(`Loaded ${res.name} (${res.functionCount} functions)`);
+}
+
+function renderSidebar() {
+  const list = document.getElementById('sideList');
+  const q = document.getElementById('sideFilter').value.trim().toLowerCase();
+  list.innerHTML = '';
+  if (!currentAnalysis) return;
+  let items = [];
+  if (currentSideTab === 'funcs') {
+    items = (currentAnalysis.functions || []).map((f) => ({ label: f.name, meta: f.addr, target: f.name }));
+  } else if (currentSideTab === 'strings') {
+    items = (currentAnalysis.strings || []).map((s) => ({ label: s.string, meta: s.addr, target: null }));
+  } else if (currentSideTab === 'imports') {
+    items = (currentAnalysis.imports || []).map((i) => ({ label: i.name || i.libname || 'imp', meta: i.type || '', target: null }));
+  } else if (currentSideTab === 'sections') {
+    items = (currentAnalysis.sections || []).map((s) => ({ label: s.name || '(anon)', meta: `${s.perm || ''} ${s.size || 0}B`, target: null }));
+  }
+  for (const it of items) {
+    if (q && !String(it.label).toLowerCase().includes(q) && !String(it.meta).toLowerCase().includes(q)) continue;
+    const div = document.createElement('div');
+    div.className = 'item' + (it.target && it.target === currentFunc ? ' active' : '');
+    div.innerHTML = `<span class="name">${escapeHtml(it.label)}</span><span class="meta">${escapeHtml(it.meta)}</span>`;
+    if (it.target) {
+      div.onclick = () => {
+        currentFunc = it.target;
+        renderSidebar();
+        loadActivePane();
+      };
+    }
+    list.appendChild(div);
+  }
+}
+
+function renderCfgSvg(cfg) {
+  const wrap = document.getElementById('pane-cfg');
+  const blocks = cfg.blocks || [];
+  if (!blocks.length) {
+    wrap.innerHTML = '<div style="padding:16px;color:#8a99b8;">No basic-block CFG available for this target (try selecting a native ELF function like main or sym.main).</div>';
+    return;
+  }
+  const cols = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(blocks.length))));
+  const bw = 310, gapX = 40, gapY = 36;
+  const placed = [];
+  const posByAddr = new Map();
+  let colY = new Array(cols).fill(20);
+  blocks.forEach((b, i) => {
+    const col = i % cols;
+    const bh = 36 + Math.min(18, b.ops.length) * 16;
+    const x = 20 + col * (bw + gapX);
+    const y = colY[col];
+    colY[col] += bh + gapY;
+    const node = { ...b, x, y, w: bw, h: bh };
+    placed.push(node);
+    posByAddr.set(b.addr, node);
+  });
+  const totalW = Math.max(700, cols * (bw + gapX) + 40);
+  const totalH = Math.max(420, Math.max(...colY) + 40);
+
+  let svg = `<svg width="${totalW}" height="${totalH}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<defs><marker id="arrG" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3ddc97"/></marker><marker id="arrR" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#ff6b6b"/></marker></defs>`;
+  for (const e of cfg.edges || []) {
+    const a = posByAddr.get(e.from);
+    const b = posByAddr.get(e.to);
+    if (!a || !b) continue;
+    const x1 = a.x + a.w / 2 + (e.type === 'jump' ? 24 : -24);
+    const y1 = a.y + a.h;
+    const x2 = b.x + b.w / 2;
+    const y2 = b.y;
+    const color = e.type === 'jump' ? '#3ddc97' : '#ff6b6b';
+    const mark = e.type === 'jump' ? 'url(#arrG)' : 'url(#arrR)';
+    const midY = (y1 + y2) / 2;
+    svg += `<path d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}" fill="none" stroke="${color}" stroke-width="1.8" marker-end="${mark}" />`;
+  }
+  for (const n of placed) {
+    svg += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" fill="#131824" stroke="#4fa3ff" stroke-width="1.2"/>`;
+    svg += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="22" rx="6" fill="#1d2842"/>`;
+    svg += `<text x="${n.x + 8}" y="${n.y + 15}" fill="#4fa3ff" font-family="monospace" font-size="11" font-weight="bold">${escapeHtml(n.addr)} (${n.ops.length} ops)</text>`;
+    n.ops.slice(0, 18).forEach((op, idx) => {
+      const line = `${op.addr.replace('0x', '')}  ${op.disasm}`.slice(0, 40);
+      svg += `<text x="${n.x + 8}" y="${n.y + 38 + idx * 16}" fill="#dbe6f7" font-family="monospace" font-size="11">${escapeHtml(line)}</text>`;
+    });
+  }
+  svg += '</svg>';
+  wrap.innerHTML = svg;
+}
+
+async function loadActivePane() {
+  if (!currentAnalysis) return;
+  const p = currentAnalysis.path;
+  setStatus(`Loading ${currentPane} for ${currentFunc}...`);
+  if (currentPane === 'disasm') {
+    if (currentAnalysis.kind === 'wasm') {
+      lastDisasm = currentAnalysis.wat || currentAnalysis.objdump || '';
+    } else if (currentAnalysis.kind === 'android' || currentAnalysis.kind === 'jvm') {
+      lastDisasm = currentAnalysis.disassembly || currentAnalysis.decompiled || '';
+    } else {
+      const res = await api('/api/disasm', { path: p, target: currentFunc });
+      lastDisasm = res.text || JSON.stringify(res, null, 2);
+    }
+    document.getElementById('pane-disasm').textContent = lastDisasm;
+  } else if (currentPane === 'decompile') {
+    const res = await api('/api/decompile', { path: p, target: currentFunc });
+    lastDecomp = `// Engine: ${res.engine || 'unknown'} | Target: ${currentFunc}\n\n` + (res.code || JSON.stringify(res, null, 2));
+    document.getElementById('pane-decompile').textContent = lastDecomp;
+  } else if (currentPane === 'cfg') {
+    const res = await api('/api/cfg', { path: p, target: currentFunc });
+    renderCfgSvg(res);
+  } else if (currentPane === 'hex') {
+    const res = await api('/api/hex', { path: p, offset: 0, length: 1024 });
+    document.getElementById('pane-hex').textContent = (res.rows || []).map((r) => `${r.addr}  ${r.hex.padEnd(48, ' ')} |${r.ascii}|`).join('\n');
+  } else if (currentPane === 'scan') {
+    const res = await api('/api/scan', { path: p });
+    document.getElementById('pane-scan').textContent = JSON.stringify(res, null, 2);
+  }
+  setStatus(`Ready (${currentAnalysis.name} @ ${currentFunc})`);
+}
+
+document.getElementById('btnAnalyze').onclick = analyzeBinary;
+document.getElementById('btnRefreshFiles').onclick = refreshFiles;
+
+document.getElementById('btnDecode').onclick = async () => {
+  const res = await api('/api/decode', {
+    mode: document.getElementById('decMode').value,
+    data: document.getElementById('decInput').value,
+    inputFormat: document.getElementById('decFmt').value,
+    key: document.getElementById('decKey').value,
+  });
+  document.getElementById('decOut').textContent = JSON.stringify(res, null, 2);
+};
+
+document.getElementById('btnAsmBuild').onclick = async () => {
+  const res = await api('/api/asm', { action: 'assemble', arch: document.getElementById('emuArch').value, input: document.getElementById('asmText').value });
+  if (res.hex) document.getElementById('emuHex').value = res.hex;
+  document.getElementById('emuOut').textContent = JSON.stringify(res, null, 2);
+};
+
+document.getElementById('btnAsmDisasm').onclick = async () => {
+  const res = await api('/api/asm', { action: 'disasm', arch: document.getElementById('emuArch').value, input: document.getElementById('emuHex').value });
+  document.getElementById('emuOut').textContent = res.text || JSON.stringify(res, null, 2);
+};
+
+document.getElementById('btnEmulate').onclick = async () => {
+  let regs = {};
+  try { regs = JSON.parse(document.getElementById('emuRegs').value || '{}'); } catch {}
+  const res = await api('/api/emulate', { arch: document.getElementById('emuArch').value, codeHex: document.getElementById('emuHex').value, initRegs: regs });
+  document.getElementById('emuOut').textContent = JSON.stringify(res, null, 2);
+};
+
+const polyLang = document.getElementById('polyLang');
+const polyCode = document.getElementById('polyCode');
+polyCode.value = SAMPLES[polyLang.value];
+polyLang.onchange = () => { polyCode.value = SAMPLES[polyLang.value] || ''; };
+
+async function runPolyglot(keepBinary) {
+  setStatus(`Compiling & running ${polyLang.value}...`);
+  const res = await api('/api/compile-run', { language: polyLang.value, code: polyCode.value, keepBinary });
+  document.getElementById('polyOut').textContent =
+    `Status: ${res.ok ? 'OK' : 'FAILED'} | Compile: ${res.compileMs || 0}ms | Run: ${res.runMs || 0}ms\n` +
+    (res.stdout ? `\n--- STDOUT ---\n${res.stdout}` : '') +
+    (res.stderr ? `\n--- STDERR ---\n${res.stderr}` : '') +
+    (res.asmPreview ? `\n--- DISASSEMBLY PREVIEW ---\n${res.asmPreview}` : '');
+  setStatus('Polyglot run complete');
+  if (keepBinary && res.binaryPath) {
+    document.getElementById('binPath').value = res.binaryPath;
+    document.querySelector('[data-view="ida"]').click();
+    await refreshFiles();
+    await analyzeBinary();
+  }
+}
+
+document.getElementById('btnCompileRun').onclick = () => runPolyglot(false);
+document.getElementById('btnCompileIda').onclick = () => runPolyglot(true);
+
+async function loadInventory() {
+  const res = await api('/api/inventory');
+  document.getElementById('invSummary').textContent = `${res.count || 0} tools ready`;
+  document.getElementById('invOut').textContent = JSON.stringify(res, null, 2);
+}
+document.getElementById('btnReloadInv').onclick = loadInventory;
+
+document.getElementById('btnHandoff').onclick = async () => {
+  const payload = {
+    binary: currentAnalysis?.path || null,
+    function: currentFunc,
+    info: currentAnalysis?.info || null,
+    disasmSample: lastDisasm.slice(0, 6000),
+    decompileSample: lastDecomp.slice(0, 6000),
+  };
+  const res = await api('/api/handoff-antigravity', payload);
+  setStatus('Saved IDA snapshot for Antigravity: ' + (res.savedTo || 'OK'));
+};
+
+document.getElementById('btnRunQuantum').onclick = async () => {
+  const alg = document.getElementById('qAlg').value;
+  const noise = Number(document.getElementById('qNoise').value || 0);
+  setStatus('Simulating quantum circuit...');
+  const res = alg === 'qasm'
+    ? await api('/api/quantum/qasm', { qasm: document.getElementById('qasmCode').value, shots: 1024, noise })
+    : await api('/api/quantum/alg', { algorithm: alg, qubits: 4, target: alg === 'grover' ? '101' : '1011', shots: 1024, noise });
+  document.getElementById('qOut').textContent = JSON.stringify(res, null, 2);
+  setStatus('Quantum simulation complete');
+};
+
+async function loadAiInv() {
+  const res = await api('/api/aiml/inventory');
+  document.getElementById('aiOut').textContent = JSON.stringify(res, null, 2);
+}
+document.getElementById('btnAiInv').onclick = loadAiInv;
+document.getElementById('btnTrainMlp').onclick = async () => {
+  document.getElementById('aiOut').textContent = JSON.stringify(await api('/api/aiml/train', { task: 'mlp_xor', epochs: 400 }), null, 2);
+};
+document.getElementById('btnTrainTorch').onclick = async () => {
+  document.getElementById('aiOut').textContent = JSON.stringify(await api('/api/aiml/train', { task: 'pytorch_cnn' }), null, 2);
+};
+
+async function loadSysStatus() {
+  document.getElementById('sysOut').textContent = JSON.stringify(await api('/api/system/status'), null, 2);
+}
+document.getElementById('btnSysStatus').onclick = loadSysStatus;
+document.getElementById('btnProotRun').onclick = async () => {
+  document.getElementById('prootOut').textContent = JSON.stringify(await api('/api/proot/exec', { command: document.getElementById('prootCmd').value }), null, 2);
+};
+
+refreshFiles().then(() => {
+  const qp = new URLSearchParams(location.search).get('file');
+  if (qp) {
+    document.getElementById('binPath').value = qp;
+    analyzeBinary();
+  }
+});
+</script>
+</body>
+</html>

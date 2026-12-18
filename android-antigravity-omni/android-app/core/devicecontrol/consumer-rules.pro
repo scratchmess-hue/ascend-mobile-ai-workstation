@@ -1,0 +1,2 @@
+-keep class com.antigravity.omni.core.devicecontrol.** { *; }
+-keep class rikka.shizuku.** { *; }

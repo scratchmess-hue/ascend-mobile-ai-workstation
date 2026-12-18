@@ -1,0 +1,68 @@
+{
+  "name": "ida-workbench",
+  "displayName": "IDA Workbench & Polyglot Studio",
+  "description": "Interactive IDA-style disassembler, CFG graph, decompiler, hex/YARA scanner, protocol decoders, Unicorn CPU emulator, and polyglot compiler suite inside VSCodroid.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "idaWorkbench.open",
+        "title": "Open IDA & Polyglot Studio",
+        "category": "IDA Workbench"
+      },
+      {
+        "command": "idaWorkbench.openFile",
+        "title": "Open in IDA Reverse Engineering Workbench",
+        "category": "IDA Workbench"
+      },
+      {
+        "command": "idaWorkbench.stop",
+        "title": "Stop IDA Workbench Server",
+        "category": "IDA Workbench"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "idaWorkbench.openFile",
+          "when": "resourceExtname =~ /\\.(so|elf|o|exe|dll|apk|dex|jar|class|wasm|bin|out|a)$/i",
+          "group": "navigation"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "idaWorkbench.openFile",
+          "when": "resourceExtname =~ /\\.(so|elf|o|exe|dll|apk|dex|jar|class|wasm|bin|out|a)$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "idaWorkbench.open",
+        "key": "ctrl+alt+i"
+      }
+    ],
+    "configuration": {
+      "title": "IDA Workbench",
+      "properties": {
+        "idaWorkbench.port": {
+          "type": "number",
+          "default": 8794,
+          "description": "Local HTTP port for the IDA Workbench & Polyglot Studio server."
+        }
+      }
+    }
+  }
+}

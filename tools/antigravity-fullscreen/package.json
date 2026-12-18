@@ -1,0 +1,171 @@
+{
+  "name": "antigravity-fullscreen",
+  "displayName": "Antigravity Standalone Mobile",
+  "description": "Glitch-free, persistent, standalone Google Antigravity mobile app experience on VSCodroid with background wake watchdog, phantom-toast silencing, and instant Workspace toggle.",
+  "version": "3.0.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "antigravityFullscreen.focusFullScreen",
+        "title": "Back to Antigravity Fullscreen",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "antigravityFullscreen.toggleFullScreen",
+        "title": "Toggle Full Screen / Workspace",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "antigravityFullscreen.restoreFullUI",
+        "title": "Restore Normal VS Code UI",
+        "category": "Antigravity Fullscreen"
+      },
+      {
+        "command": "antigravityFullscreen.healthCheck",
+        "title": "Run Standalone Health & Persistence Check",
+        "category": "Antigravity Fullscreen"
+      },
+      {
+        "command": "antigravityFullscreen.quickOpen",
+        "title": "Quick Open File or Command",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(search)"
+      },
+      {
+        "command": "antigravityFullscreen.quickNav",
+        "title": "Mobile Navigation Menu",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(compass)"
+      },
+      {
+        "command": "antigravityFullscreen.openExplorer",
+        "title": "Open Project Explorer",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(files)"
+      },
+      {
+        "command": "antigravityFullscreen.wakePhoneMcp",
+        "title": "Connect / Wake Android Omni Phone-MCP",
+        "category": "Antigravity Fullscreen",
+        "icon": "$(device-mobile)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "antigravityFullscreen.quickNav",
+          "when": "view == antigravity.panel",
+          "group": "navigation@6"
+        },
+        {
+          "command": "antigravityFullscreen.quickOpen",
+          "when": "view == antigravity.panel",
+          "group": "navigation@7"
+        },
+        {
+          "command": "antigravityFullscreen.toggleFullScreen",
+          "when": "view == antigravity.panel",
+          "group": "navigation@8"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "antigravityFullscreen.focusFullScreen",
+          "group": "navigation@0"
+        },
+        {
+          "command": "antigravityFullscreen.quickNav",
+          "group": "navigation@1"
+        },
+        {
+          "command": "antigravityFullscreen.toggleFullScreen",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "antigravityFullscreen.toggleFullScreen",
+        "key": "ctrl+alt+a"
+      },
+      {
+        "command": "antigravityFullscreen.quickNav",
+        "key": "ctrl+alt+n"
+      }
+    ],
+    "configuration": {
+      "title": "Antigravity Fullscreen",
+      "properties": {
+        "antigravityFullscreen.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically launch Antigravity 100% full-screen on every VSCodroid startup."
+        },
+        "antigravityFullscreen.minimalMobileUI": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide VS Code chrome, shrink drag sashes to prevent edge click glitches, and reduce motion for a native standalone mobile UI."
+        },
+        "antigravityFullscreen.keepFullScreen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Smartly preserve full-screen Antigravity on true app-switch resume without hijacking clicks, keyboards, or open artifact/editor tabs."
+        },
+        "antigravityFullscreen.autoHealOnUpgrade": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically preserve panel-based full-screen container if google.google-antigravity is upgraded."
+        },
+        "antigravityFullscreen.silencePhantomNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically silence intrusive VSCodroid phantom-process warning/error toast popups while keeping process monitoring intact."
+        },
+        "antigravityFullscreen.persistenceWatchdog": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run a zero-subprocess Node keepalive watchdog that tracks Android display-off suspend drift and Antigravity daemon health."
+        },
+        "antigravityFullscreen.keepaliveIntervalMs": {
+          "type": "number",
+          "default": 45000,
+          "minimum": 10000,
+          "maximum": 300000,
+          "description": "Interval in milliseconds for the local Antigravity hub health and suspend-drift watchdog."
+        },
+        "antigravityFullscreen.resumeThresholdMs": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 500,
+          "maximum": 60000,
+          "description": "Minimum time window must remain unfocused before a focus event counts as an app-switch resume (prevents keyboard/tap click glitches)."
+        },
+        "antigravityFullscreen.startupDelayMs": {
+          "type": "number",
+          "default": 350,
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Delay in milliseconds after startup before applying the full-screen takeover."
+        },
+        "antigravityFullscreen.autoWakePhoneMcp": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically check and wake Android Antigravity Omni Phone-MCP (:8788) in the background on startup."
+        }
+      }
+    }
+  }
+}

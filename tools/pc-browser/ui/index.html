@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PC Browser (Desktop Chromium)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bar: #171a23;
+      --border: #2a3040;
+      --text: #e6eaf2;
+      --muted: #93a0b8;
+      --accent: #4c8dff;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .toolbar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 8px; background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0; flex-wrap: nowrap;
+    }
+    .btn {
+      background: #232838; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 13px; line-height: 1;
+      cursor: pointer; user-select: none; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 30px;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .url-form {
+      flex: 1; display: flex; gap: 4px; min-width: 80px;
+    }
+    .url-input {
+      flex: 1; min-width: 0; background: #0c0e14; color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 10px; font-size: 13px; outline: none;
+    }
+    .url-input:focus { border-color: var(--accent); }
+    .subbar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; background: #131620;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+      overflow-x: auto; flex-shrink: 0;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--warn);
+      display: inline-block; flex-shrink: 0;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+    .tab-pill {
+      background: #1d2230; color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px 8px; cursor: pointer; white-space: nowrap;
+      max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tab-pill.active { border-color: var(--accent); background: #1c2c4a; }
+    .stage {
+      position: relative; flex: 1; min-height: 0; width: 100%;
+      background: #0a0c10; overflow: hidden;
+    }
+    #vnc-screen {
+      width: 100%; height: 100%; overflow: hidden;
+    }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: rgba(12, 14, 20, 0.92); text-align: center; padding: 20px;
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .kbd-bar {
+      display: none; gap: 6px; padding: 6px 8px;
+      background: var(--bar); border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .kbd-bar.open { display: flex; }
+    select.btn { padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn" id="btn-back" title="Back">&#9664;</button>
+    <button class="btn" id="btn-fwd" title="Forward">&#9654;</button>
+    <button class="btn" id="btn-reload" title="Reload">&#8635;</button>
+    <form class="url-form" id="url-form">
+      <input class="url-input" id="url-input" type="text" placeholder="https://..." autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button class="btn primary" type="submit">Go</button>
+    </form>
+    <button class="btn" id="btn-newtab" title="New Tab">+</button>
+    <button class="btn" id="btn-spark" title="Open Unity Spark Editor">Spark</button>
+    <button class="btn" id="btn-kbd" title="Type / Paste Text">Aa</button>
+    <button class="btn" id="btn-restart" title="Start / Restart Browser">&#9889;</button>
+  </div>
+
+  <div class="subbar">
+    <span class="dot" id="status-dot"></span>
+    <span id="status-text">Connecting...</span>
+    <span style="margin-left:auto;"></span>
+    <select class="btn" id="scale-mode" title="Viewport Fit" style="min-height:22px;font-size:11px;">
+      <option value="scale" selected>Fit Screen</option>
+      <option value="remote">1:1 Desktop</option>
+    </select>
+    <div id="tabs-strip" style="display:flex;gap:4px;"></div>
+  </div>
+
+  <div class="stage">
+    <div id="vnc-screen"></div>
+    <div class="overlay" id="overlay">
+      <div id="overlay-title" style="font-size:15px;font-weight:600;">Starting Desktop Chromium...</div>
+      <div id="overlay-sub" style="font-size:12px;color:var(--muted);max-width:340px;">
+        Launching aarch64 Chromium + Xvnc virtual PC display (1280x800).
+      </div>
+      <button class="btn primary" id="btn-start-now">Start PC Browser</button>
+    </div>
+  </div>
+
+  <div class="kbd-bar" id="kbd-bar">
+    <input class="url-input" id="text-send-input" type="text" placeholder="Send text to focused browser input..." />
+    <button class="btn primary" id="btn-send-text">Send</button>
+    <button class="btn" id="btn-send-enter">Enter</button>
+    <button class="btn" id="btn-send-esc">Esc</button>
+  </div>
+
+  <script type="module">
+    import RFB from '/novnc/core/rfb.js';
+
+    const screenEl = document.getElementById('vnc-screen');
+    const overlayEl = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub = document.getElementById('overlay-sub');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const urlInput = document.getElementById('url-input');
+    const tabsStrip = document.getElementById('tabs-strip');
+    const scaleSelect = document.getElementById('scale-mode');
+    const kbdBar = document.getElementById('kbd-bar');
+    const textSendInput = document.getElementById('text-send-input');
+
+    let rfb = null;
+    let reconnectTimer = null;
+    let activeTabId = null;
+
+    function setStatus(state, text) {
+      statusDot.className = 'dot ' + (state === 'ok' ? 'ok' : state === 'err' ? 'err' : '');
+      statusText.textContent = text;
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    function connectVnc() {
+      if (rfb) {
+        try { rfb.disconnect(); } catch {}
+        rfb = null;
+      }
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${location.host}/websockify`;
+      setStatus('warn', 'Connecting display...');
+      try {
+        rfb = new RFB(screenEl, wsUrl);
+        rfb.scaleViewport = scaleSelect.value === 'scale';
+        rfb.resizeSession = false;
+        rfb.showDotCursor = true;
+        rfb.qualityLevel = 6;
+        rfb.compressionLevel = 2;
+
+        rfb.addEventListener('connect', () => {
+          overlayEl.classList.add('hidden');
+          setStatus('ok', 'Desktop Chromium Ready (CDP :9222)');
+          refreshTabs();
+        });
+        rfb.addEventListener('disconnect', (e) => {
+          const clean = e?.detail?.clean;
+          setStatus('err', clean ? 'Disconnected' : 'Display disconnected — retrying');
+          overlayEl.classList.remove('hidden');
+          overlayTitle.textContent = 'PC Browser Display Disconnected';
+          overlaySub.textContent = 'Click Start PC Browser or wait for automatic reconnect.';
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(ensureStartedAndConnect, 2500);
+        });
+      } catch (err) {
+        setStatus('err', String(err));
+      }
+    }
+
+    async function ensureStartedAndConnect() {
+      try {
+        const health = await api('/api/health');
+        if (!health.vncUp || !health.cdpUp) {
+          overlayEl.classList.remove('hidden');
+          overlayTitle.textContent = 'Starting Desktop Chromium...';
+          await api('/api/start', 'POST', {});
+        }
+        connectVnc();
+      } catch (err) {
+        setStatus('err', 'Controller offline');
+      }
+    }
+
+    async function refreshTabs() {
+      try {
+        const data = await api('/api/tabs');
+        const pages = (data.tabs || []).filter((t) => t.type === 'page');
+        tabsStrip.innerHTML = '';
+        if (pages.length > 0) {
+          if (!activeTabId || !pages.some((p) => p.id === activeTabId)) {
+            activeTabId = pages[0].id;
+          }
+          const current = pages.find((p) => p.id === activeTabId) || pages[0];
+          if (document.activeElement !== urlInput && current.url) {
+            urlInput.value = current.url;
+          }
+        }
+        for (const p of pages) {
+          const pill = document.createElement('button');
+          pill.className = 'tab-pill' + (p.id === activeTabId ? ' active' : '');
+          pill.textContent = p.title || p.url || 'New Tab';
+          pill.title = p.url || '';
+          pill.onclick = async () => {
+            activeTabId = p.id;
+            urlInput.value = p.url || '';
+            await api('/api/activate', 'POST', { id: p.id });
+            refreshTabs();
+          };
+          tabsStrip.appendChild(pill);
+        }
+      } catch {}
+    }
+
+    document.getElementById('url-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      let url = urlInput.value.trim();
+      if (!url) return;
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
+        url = url.includes('.') && !url.includes(' ') ? `https://${url}` : `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+      }
+      urlInput.value = url;
+      await api('/api/navigate', 'POST', { id: activeTabId, url });
+      setTimeout(refreshTabs, 600);
+    });
+
+    document.getElementById('btn-back').onclick = async () => {
+      await api('/api/eval', 'POST', { id: activeTabId, expression: 'history.back()' });
+      setTimeout(refreshTabs, 400);
+    };
+    document.getElementById('btn-fwd').onclick = async () => {
+      await api('/api/eval', 'POST', { id: activeTabId, expression: 'history.forward()' });
+      setTimeout(refreshTabs, 400);
+    };
+    document.getElementById('btn-reload').onclick = async () => {
+      await api('/api/eval', 'POST', { id: activeTabId, expression: 'location.reload()' });
+      setTimeout(refreshTabs, 500);
+    };
+    document.getElementById('btn-newtab').onclick = async () => {
+      const r = await api('/api/new-tab', 'POST', { url: 'https://www.google.com' });
+      if (r.tab?.id) activeTabId = r.tab.id;
+      setTimeout(refreshTabs, 400);
+    };
+    document.getElementById('btn-spark').onclick = async () => {
+      const sparkUrl = 'https://spark.unity.com/editor/?orgId=18968562974933';
+      urlInput.value = sparkUrl;
+      const r = await api('/api/new-tab', 'POST', { url: sparkUrl });
+      if (r.tab?.id) activeTabId = r.tab.id;
+      setTimeout(refreshTabs, 500);
+    };
+    document.getElementById('btn-restart').onclick = async () => {
+      overlayEl.classList.remove('hidden');
+      overlayTitle.textContent = 'Restarting Desktop Chromium...';
+      await api('/api/restart', 'POST', {});
+      setTimeout(connectVnc, 1500);
+    };
+    document.getElementById('btn-start-now').onclick = ensureStartedAndConnect;
+    scaleSelect.onchange = () => {
+      if (rfb) rfb.scaleViewport = scaleSelect.value === 'scale';
+    };
+
+    document.getElementById('btn-kbd').onclick = () => {
+      kbdBar.classList.toggle('open');
+      if (kbdBar.classList.contains('open')) textSendInput.focus();
+    };
+    document.getElementById('btn-send-text').onclick = async () => {
+      const txt = textSendInput.value;
+      if (!txt) return;
+      await api('/api/type', 'POST', { id: activeTabId, text: txt });
+      textSendInput.value = '';
+    };
+    document.getElementById('btn-send-enter').onclick = () => {
+      if (rfb) rfb.sendKey(0xff0d, 'Enter');
+    };
+    document.getElementById('btn-send-esc').onclick = () => {
+      if (rfb) rfb.sendKey(0xff1b, 'Escape');
+    };
+
+    setInterval(refreshTabs, 4000);
+    ensureStartedAndConnect();
+  </script>
+</body>
+</html>

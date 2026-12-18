@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Antigravity Omni</string>
+    <string name="accessibility_service_label">Antigravity Omni Control Engine</string>
+    <string name="accessibility_service_description">Enables Antigravity Omni to inspect UI structure, execute authorized taps/gestures, and provide the hardware Volume-Down emergency kill-switch.</string>
+    <string name="notification_listener_label">Antigravity Omni Notification Bridge</string>
+    <string name="voice_assistant_label">Antigravity Omni Assistant</string>
+    <string name="widget_compact_label">Antigravity Orbit (2x2)</string>
+    <string name="widget_expanded_label">Antigravity Mission Control (4x2)</string>
+</resources>

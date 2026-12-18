@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Antigravity Terminal</title>
+  <link rel="stylesheet" href="xterm.css" />
+  <style>
+    :root {
+      --bg: #090B10;
+      --bar: #121622;
+      --border: rgba(255,255,255,0.12);
+      --text: #EDF2FA;
+      --muted: #8FA0B8;
+      --cyan: #00E5FF;
+      --emerald: #00E676;
+      --amber: #FFB300;
+      --coral: #FF5252;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Roboto, sans-serif; overflow: hidden; display: flex; flex-direction: column; }
+    .topbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--bar); border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+    .pill { font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text); white-space: nowrap; cursor: pointer; }
+    .pill.active { border-color: rgba(0,229,255,0.7); background: rgba(0,229,255,0.16); color: var(--cyan); }
+    .pill.ok { border-color: rgba(0,230,118,0.6); color: var(--emerald); }
+    .pill.warn { border-color: rgba(255,179,0,0.6); color: var(--amber); }
+    .pill.err { border-color: rgba(255,82,82,0.6); color: var(--coral); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; flex-shrink: 0; }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.err { background: var(--coral); }
+    #term-wrap { flex: 1; min-height: 0; width: 100%; padding: 4px; background: var(--bg); position: relative; }
+    #terminal { width: 100%; height: 100%; }
+    .setup-card { position: absolute; inset: 12px; background: rgba(18,22,34,0.97); border: 1px solid rgba(0,229,255,0.45); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 20; justify-content: center; }
+    .setup-card.hidden { display: none; }
+    input[type="text"], input[type="password"] { background: #090B10; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 13px; width: 100%; outline: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="dot" id="wsDot"></span>
+    <span id="wsState" style="font-size:11px;font-weight:700;margin-right:4px;white-space:nowrap;">Connecting</span>
+    <span class="pill active" id="sess0" onclick="switchSessionSlot(0, this)">tab-1</span>
+    <span class="pill" id="sess1" onclick="switchSessionSlot(1, this)">tab-2</span>
+    <span class="pill" id="shellBtn" onclick="toggleShell()">linux-sh</span>
+    <span class="pill" onclick="changeFont(-1)">A-</span>
+    <span class="pill" onclick="changeFont(1)">A+</span>
+    <span class="pill" onclick="reconnectNow()">Reconnect</span>
+    <span class="pill warn" onclick="toggleSetup(true)">Token</span>
+  </div>
+
+  <div id="term-wrap">
+    <div id="terminal"></div>
+    <div class="setup-card hidden" id="setupCard">
+      <strong style="color:var(--cyan);font-size:15px;">Connect Workstation Bridge (127.0.0.1:8796)</strong>
+      <div class="mono">In VSCodroid run: <b style="color:var(--text);">ws-bridge start &amp;&amp; ws-bridge token</b><br/>Paste the <b style="color:var(--text);">ws_...</b> token below once:</div>
+      <input type="password" id="tokenInput" placeholder="ws_..." />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="pill ok" onclick="saveTokenAndConnect()">Save &amp; Connect</span>
+        <span class="pill" onclick="pasteTokenFromAndroid()">Paste Clipboard</span>
+        <span class="pill" onclick="toggleSetup(false)">Close</span>
+      </div>
+      <div class="mono" id="setupMsg"></div>
+    </div>
+  </div>
+
+  <script src="xterm.js"></script>
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const baseSession = qs.get('session') || 'main';
+    let currentSession = baseSession;
+    let currentShell = qs.get('shell') || 'linux';
+    const shellLabels = { linux: 'linux-sh', bash: 'bash', 'ubuntu-sh': 'ubuntu-sh', 'kali-sh': 'kali-sh' };
+    const shellOrder = ['linux', 'ubuntu-sh', 'kali-sh', 'bash'];
+    document.getElementById('shellBtn').textContent = shellLabels[currentShell] || currentShell;
+    document.getElementById('sess0').textContent = baseSession;
+    document.getElementById('sess1').textContent = `${baseSession}-2`;
+    let fontSize = 13;
+    let ws = null;
+    let reconnectTimer = null;
+    let lastCols = 90;
+    let lastRows = 28;
+
+    const term = new Terminal({
+      cursorBlink: true,
+      fontSize: fontSize,
+      fontFamily: 'ui-monospace, Menlo, Monaco, "Cascadia Mono", monospace',
+      scrollback: 5000,
+      macOptionIsMeta: true,
+      theme: {
+        background: '#090B10',
+        foreground: '#EDF2FA',
+        cursor: '#00E5FF',
+        selectionBackground: 'rgba(0, 229, 255, 0.28)',
+        black: '#121622',
+        red: '#FF5252',
+        green: '#00E676',
+        yellow: '#FFB300',
+        blue: '#4C8DFF',
+        magenta: '#A855F7',
+        cyan: '#00E5FF',
+        white: '#EDF2FA'
+      }
+    });
+    term.open(document.getElementById('terminal'));
+
+    // Handle touch/mouse wheel locally instead of emitting SGR mouse NaN sequences
+    document.getElementById('terminal').addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const delta = Number.isFinite(ev.deltaY) ? (ev.deltaY > 0 ? 3 : -3) : 0;
+      if (delta !== 0) term.scrollLines(delta);
+    }, { passive: false, capture: true });
+
+    function computeSize() {
+      const wrap = document.getElementById('term-wrap');
+      const rect = wrap.getBoundingClientRect();
+      const charW = Math.max(6.2, fontSize * 0.605);
+      const charH = Math.max(12, fontSize * 1.24);
+      const cols = Math.max(32, Math.floor((rect.width - 14) / charW));
+      const rows = Math.max(10, Math.floor((rect.height - 10) / charH));
+      if (cols !== lastCols || rows !== lastRows) {
+        lastCols = cols;
+        lastRows = rows;
+        term.resize(cols, rows);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+        }
+      }
+    }
+
+    window.addEventListener('resize', () => setTimeout(computeSize, 80));
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => computeSize()).observe(document.getElementById('term-wrap'));
+    }
+
+    function setWsStatus(state, label) {
+      const dot = document.getElementById('wsDot');
+      dot.className = 'dot ' + (state === 'ok' ? 'ok' : state === 'err' ? 'err' : '');
+      document.getElementById('wsState').textContent = label;
+    }
+
+    function getBridgeToken() {
+      if (window.WorkstationNative && window.WorkstationNative.getBridgeToken) {
+        return window.WorkstationNative.getBridgeToken() || '';
+      }
+      return localStorage.getItem('ws_bridge_token') || '';
+    }
+
+    function toggleSetup(open) {
+      document.getElementById('setupCard').classList.toggle('hidden', !open);
+      if (open) {
+        document.getElementById('tokenInput').value = getBridgeToken();
+      }
+    }
+
+    function pasteTokenFromAndroid() {
+      if (window.WorkstationNative && window.WorkstationNative.getClipboardText) {
+        document.getElementById('tokenInput').value = window.WorkstationNative.getClipboardText() || '';
+      }
+    }
+
+    function saveTokenAndConnect() {
+      const val = document.getElementById('tokenInput').value.trim();
+      if (!val) {
+        document.getElementById('setupMsg').textContent = 'Enter token from `ws-bridge token`.';
+        return;
+      }
+      if (window.WorkstationNative && window.WorkstationNative.setBridgeToken) {
+        window.WorkstationNative.setBridgeToken(val);
+      }
+      localStorage.setItem('ws_bridge_token', val);
+      toggleSetup(false);
+      connectWs();
+    }
+
+    function connectWs() {
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+      const token = getBridgeToken();
+      if (!token) {
+        setWsStatus('err', 'Needs Token');
+        toggleSetup(true);
+        return;
+      }
+      computeSize();
+      setWsStatus('wait', 'Connecting');
+      const url = `ws://127.0.0.1:8796/ws/pty?session=${encodeURIComponent(currentSession)}&shell=${encodeURIComponent(currentShell)}&cols=${lastCols}&rows=${lastRows}&token=${encodeURIComponent(token)}`;
+      ws = new WebSocket(url);
+      ws.onopen = () => {
+        setWsStatus('ok', `${currentSession} (${currentShell})`);
+        toggleSetup(false);
+        ws.send(JSON.stringify({ type: 'resize', cols: lastCols, rows: lastRows }));
+        term.focus();
+      };
+      ws.onmessage = (ev) => {
+        const msg = typeof ev.data === 'string' ? ev.data : '';
+        if (msg.startsWith('{') && msg.includes('"type"')) {
+          try {
+            const ctrl = JSON.parse(msg);
+            if (ctrl && (ctrl.type === 'pong' || ctrl.type === 'status')) return;
+          } catch (_) {}
+        }
+        term.write(msg);
+      };
+      ws.onerror = () => {
+        setWsStatus('err', 'Bridge Offline');
+      };
+      ws.onclose = (ev) => {
+        if (ev.code === 1008 || ev.code === 4001) {
+          setWsStatus('err', 'Auth Error');
+          toggleSetup(true);
+          return;
+        }
+        setWsStatus('err', 'Reconnecting...');
+        reconnectTimer = setTimeout(connectWs, 1200);
+      };
+    }
+
+    term.onData((data) => {
+      if (/^\x1b\[<?\d*;NaN/.test(data)) return;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(data);
+      }
+    });
+
+    window.__wsScrollLines = (n) => {
+      term.scrollLines(n);
+    };
+
+    window.__wsSendInput = (rawSeq) => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(rawSeq);
+      }
+      term.focus();
+    };
+
+    window.__wsFocus = () => term.focus();
+
+    function switchSessionSlot(idx, el) {
+      currentSession = idx === 0 ? baseSession : `${baseSession}-2`;
+      document.getElementById('sess0').classList.toggle('active', idx === 0);
+      document.getElementById('sess1').classList.toggle('active', idx === 1);
+      connectWs();
+    }
+
+    function toggleShell() {
+      const idx = shellOrder.indexOf(currentShell);
+      currentShell = shellOrder[(idx + 1) % shellOrder.length];
+      document.getElementById('shellBtn').textContent = shellLabels[currentShell] || currentShell;
+      connectWs();
+    }
+
+    function changeFont(delta) {
+      fontSize = Math.max(9, Math.min(22, fontSize + delta));
+      term.options.fontSize = fontSize;
+      computeSize();
+    }
+
+    function reconnectNow() { connectWs(); }
+
+    setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 20000);
+
+    setTimeout(() => { computeSize(); connectWs(); }, 120);
+  </script>
+</body>
+</html>
