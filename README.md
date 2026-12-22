@@ -131,3 +131,32 @@ Every project staged here passed automated verification tests on Android 15 VSCo
 2. **Speculative Decoding on Mobile**: Pair `ascend-qwen2.5-7b` with a quantized `0.5B` draft model (`--model-draft`, `--draft-max 6`) to lift Cortex-A78 decode throughput above `4.5–5.5 t/s` for structured code generation.
 3. **Q8_0 KV Cache + FlashAttention Tuning on GPU**: Once Adreno 710 executes `Q4_0` directly, pair `-ngl 29 -fa on` with Vulkan host-visible ring buffers for long (`8k–16k`) offline codebase context windows.
 4. **Offline Tool-Use Agent Loop**: Wire `tools/antigravity-mcp/server.mjs` tool definitions directly into `offline_ai_engine.py` (`tools` schema -> `<tool_call>` parser -> sandboxed execution) so offline VS Code sessions can edit files and run unit tests autonomously without internet access.
+
+---
+
+## Dual-Antigravity Bridge (Android Antigravity App <-> VSCodroid Workstation)
+
+Connect the official **Google Antigravity Android App** (`com.google.android.apps.antigravity`) with this **VSCodroid Antigravity Workstation** over two complementary, zero-secret layers:
+
+1. **Encrypted Remote Control (Anywhere, WebRTC via `antigravity.google`):**
+   - Enable **Settings -> Environments -> Remote Control** in VSCodroid Antigravity and pair with the Android Antigravity app's QR scanner or via `dual_antigravity_bridge.py open-remote "https://antigravity.google/r/<token>"` (strictly domain-validated to `https://antigravity.google/`).
+2. **On-Device MCP & 2-Way Bridge (Offline-Capable, Zero-Touch UI Automation):**
+   - Exposed as the `dual_antigravity_bridge` MCP tool in `tools/antigravity-mcp/server.mjs` and CLI in `tools/dual_antigravity_bridge.py`.
+   - Uses `Android Antigravity Omni` Phone-MCP (`127.0.0.1:8788/mcp`) + `Gemini 2-Way Bridge` (`127.0.0.1:8790`) to launch Android Antigravity, inject prompts, capture live screenshots, persist cross-app handoffs in SQLite, and return focus to VSCodroid.
+
+### Quick Tutorial
+
+```bash
+# 1. Check installed Android Antigravity app & bridge channels
+.venv/bin/python tools/dual_antigravity_bridge.py status
+
+# 2. Send a persistent handoff to the 2-Way Bridge (:8790)
+.venv/bin/python tools/dual_antigravity_bridge.py handoff "Sync workstation status" --mode bridge
+
+# 3. Run a full live UI round-trip (launch -> inject prompt -> screenshot -> return to VSCodroid)
+.venv/bin/python tools/dual_antigravity_bridge.py roundtrip \
+  "Hello from VSCodroid Antigravity Workstation! Dual-Antigravity Bridge is LIVE on Android 15 aarch64." \
+  --out docs/images/dual_antigravity_live.jpg
+```
+
+![Live Dual-Antigravity Round-Trip on Android 15 aarch64](docs/images/dual_antigravity_live.jpg)

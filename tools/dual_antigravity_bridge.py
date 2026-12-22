@@ -15,9 +15,11 @@ Security:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -255,13 +257,12 @@ def send_handoff(prompt: str, *, mode: str = "bridge", return_home: bool = True)
         return {"ok": False, "error": "empty_prompt"}
 
     bridge_payload = {
-        "from": "vscodroid-antigravity",
-        "to": "android-antigravity",
-        "channel": "dual-antigravity",
-        "text": clean_prompt,
-        "metadata": {"mode": mode, "package": ANDROID_ANTIGRAVITY_PKG},
+        "source": "vscodroid-antigravity",
+        "sender": "vscodroid-antigravity",
+        "content": clean_prompt,
+        "metadata": {"target": "android-antigravity", "mode": mode, "package": ANDROID_ANTIGRAVITY_PKG},
     }
-    bridge_res = _http_json(f"{BRIDGE_URL}/api/messages", method="POST", payload=bridge_payload, timeout=3.0)
+    bridge_res = _http_json(f"{BRIDGE_URL}/api/outbound", method="POST", payload=bridge_payload, timeout=3.0)
 
     record = {
         "timestamp": _utc_now(),
@@ -309,6 +310,71 @@ def read_inbox(limit: int = 10) -> dict[str, Any]:
     }
 
 
+def run_ui_roundtrip(
+    prompt: str,
+    *,
+    screenshot_out: str | None = None,
+    wait_seconds: float = 3.5,
+    return_home: bool = True,
+) -> dict[str, Any]:
+    """Full Dual-Antigravity UI round-trip: persist -> launch -> inject prompt -> screenshot -> return."""
+    handoff_res = send_handoff(prompt, mode="bridge", return_home=False)
+    if not handoff_res.get("ok"):
+        return handoff_res
+
+    health = get_phone_mcp_health()
+    if not bool((health.get("data") or {}).get("accessibilityConnected")):
+        return {
+            "ok": False,
+            "error": "accessibility_disconnected",
+            "handoff": handoff_res.get("handoff"),
+            "hint": "Enable Antigravity Omni Control Engine in Android Accessibility Settings.",
+        }
+
+    launch_res = launch_android_antigravity()
+    time.sleep(2.0)
+
+    type_rpc = phone_mcp_rpc(
+        "tools/call",
+        {
+            "name": "ui_type",
+            "arguments": {
+                "query": "Ask anything, or start a run",
+                "text": prompt.strip(),
+                "send_query": "Send",
+            },
+        },
+        timeout=8.0,
+    )
+    time.sleep(max(0.5, wait_seconds))
+
+    saved_path = None
+    if screenshot_out:
+        obs_rpc = phone_mcp_rpc(
+            "tools/call",
+            {"name": "ui_observe_tree_and_frame", "arguments": {"include_frame": "true"}},
+            timeout=10.0,
+        )
+        content = ((obs_rpc.get("data") or {}).get("result") or {}).get("content") or []
+        for item in content:
+            if item.get("type") == "image" and item.get("data"):
+                out_path = Path(screenshot_out)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(base64.b64decode(item["data"]))
+                saved_path = str(out_path)
+                break
+
+    ret_res = return_to_vscodroid() if return_home else None
+    return {
+        "ok": True,
+        "handoff": handoff_res.get("handoff"),
+        "launch": launch_res,
+        "typed": _extract_mcp_text(type_rpc),
+        "screenshotPath": saved_path,
+        "returnVscodroid": ret_res,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="dual-antigravity-ctl",
@@ -330,6 +396,12 @@ def main(argv: list[str] | None = None) -> int:
     p_inbox = sub.add_parser("inbox", help="Read recent Dual-Antigravity bridge messages")
     p_inbox.add_argument("--limit", type=int, default=10)
 
+    p_rt = sub.add_parser("roundtrip", help="Launch Android Antigravity, inject prompt, capture screenshot, return")
+    p_rt.add_argument("prompt", help="Prompt to send to Android Antigravity")
+    p_rt.add_argument("--out", default=None, help="Optional path to save live screenshot")
+    p_rt.add_argument("--wait", type=float, default=3.5, help="Seconds to wait before screenshot")
+    p_rt.add_argument("--no-return", action="store_true", help="Stay in Android Antigravity after roundtrip")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "status":
@@ -344,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
         out = send_handoff(args.prompt, mode=args.mode, return_home=not args.no_return)
     elif args.cmd == "inbox":
         out = read_inbox(limit=args.limit)
+    elif args.cmd == "roundtrip":
+        out = run_ui_roundtrip(args.prompt, screenshot_out=args.out, wait_seconds=args.wait, return_home=not args.no_return)
     else:
         out = {"ok": False, "error": f"unknown_command: {args.cmd}"}
 
