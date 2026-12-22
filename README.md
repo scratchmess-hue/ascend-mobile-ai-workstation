@@ -214,6 +214,15 @@ Every external brain (Android Antigravity, Mobile Gemini, or Offline LLM) can no
 ```
 *(Strict path confinement blocks `..` traversal, `.env`, keystores, tokens, and private keys automatically.)*
 
+#### Step H — Zero-Touch Background Auto-Interceptor (`ag_omni_watcher`)
+Start the background watcher daemon in `tmux` so whenever Mobile Gemini or Android Antigravity emits an `@ws ...` directive on screen, VSCodroid automatically executes it locally and injects the real `[OMNI RESULT ...]` right back into the chat:
+
+```bash
+tmux new-session -d -s ag_omni_watcher ".venv/bin/python tools/omni_relay.py watch --interval 2.5"
+```
+
+![Live Auto-Intercepted @ws status Result Injected Into Mobile Gemini](docs/images/omni_watcher_live.jpg)
+
 ### Security & Privacy Guarantee
 - **Zero Secrets in Code or Screenshots:** No API keys, OAuth cookies, bearer tokens, or personal emails are ever printed, logged, or committed.
 - **Strict Loopback & Domain Locking:** Local bridges bind to `127.0.0.1` only; `open-remote` strictly validates `https://antigravity.google/`.
