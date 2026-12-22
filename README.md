@@ -131,32 +131,94 @@ Every project staged here passed automated verification tests on Android 15 VSCo
 2. **Speculative Decoding on Mobile**: Pair `ascend-qwen2.5-7b` with a quantized `0.5B` draft model (`--model-draft`, `--draft-max 6`) to lift Cortex-A78 decode throughput above `4.5–5.5 t/s` for structured code generation.
 3. **Q8_0 KV Cache + FlashAttention Tuning on GPU**: Once Adreno 710 executes `Q4_0` directly, pair `-ngl 29 -fa on` with Vulkan host-visible ring buffers for long (`8k–16k`) offline codebase context windows.
 4. **Offline Tool-Use Agent Loop**: Wire `tools/antigravity-mcp/server.mjs` tool definitions directly into `offline_ai_engine.py` (`tools` schema -> `<tool_call>` parser -> sandboxed execution) so offline VS Code sessions can edit files and run unit tests autonomously without internet access.
+---
+
+## Dual-Antigravity Bridge: Complete A-to-Z Beginner's Guide ("Two Brains, One Phone")
+
+Turn your Android phone into a **two-brain AI engineering powerhouse** by permanently linking the official **Google Antigravity Android App** (`com.google.android.apps.antigravity`) with your **VSCodroid Antigravity Workstation** — **zero root required**.
+
+- **Brain 1 (Android Antigravity App):** Your fast pocket commander for voice, chat, quick research, and remote control from anywhere.
+- **Brain 2 (VSCodroid Antigravity Workstation):** Your heavy local executor with compilers (`clang`, `rustc`, `go`, `zig`, `java`), Ubuntu/Kali PRoot, IDA Reverse Engineering, RF Sentinel 5G, Adreno 710 Vulkan compute, and offline Ascend-Qwen2.5-7B.
+
+### Real Screenshots (Captured Live on Android 15 `aarch64`)
+
+| 1. Android Antigravity Ready (Launched via MCP) | 2. Live Automated Round-Trip (Prompt Injected & Thinking) |
+| :---: | :---: |
+| ![Android Antigravity Ready](docs/images/dual_antigravity_ready.jpg) | ![Live Dual-Antigravity Round-Trip](docs/images/dual_antigravity_live.jpg) |
 
 ---
 
-## Dual-Antigravity Bridge (Android Antigravity App <-> VSCodroid Workstation)
+### A-to-Z Setup Guide (Anyone Can Follow in 5 Minutes)
 
-Connect the official **Google Antigravity Android App** (`com.google.android.apps.antigravity`) with this **VSCodroid Antigravity Workstation** over two complementary, zero-secret layers:
+#### Step A — What You Need (Zero Root)
+1. **Android 14 or 15 phone** (`aarch64`).
+2. **Official Google Antigravity App** installed from Google Play (`com.google.android.apps.antigravity`).
+3. **VSCodroid** with this workstation repository cloned and `.venv` ready.
+4. **Antigravity Omni** (`com.antigravity.omni`) installed for the local Phone-MCP bridge (`http://127.0.0.1:8788/mcp`).
 
-1. **Encrypted Remote Control (Anywhere, WebRTC via `antigravity.google`):**
-   - Enable **Settings -> Environments -> Remote Control** in VSCodroid Antigravity and pair with the Android Antigravity app's QR scanner or via `dual_antigravity_bridge.py open-remote "https://antigravity.google/r/<token>"` (strictly domain-validated to `https://antigravity.google/`).
-2. **On-Device MCP & 2-Way Bridge (Offline-Capable, Zero-Touch UI Automation):**
-   - Exposed as the `dual_antigravity_bridge` MCP tool in `tools/antigravity-mcp/server.mjs` and CLI in `tools/dual_antigravity_bridge.py`.
-   - Uses `Android Antigravity Omni` Phone-MCP (`127.0.0.1:8788/mcp`) + `Gemini 2-Way Bridge` (`127.0.0.1:8790`) to launch Android Antigravity, inject prompts, capture live screenshots, persist cross-app handoffs in SQLite, and return focus to VSCodroid.
+#### Step B — Enable Accessibility & Prevent Android 15 From Killing It
+1. Open **Android Settings -> Accessibility -> Antigravity Omni Control Engine** and toggle it **ON** -> tap **Allow**.
+   - *Tip for Android 13–15:* If Android says *"Restricted setting"*, open **Settings -> Apps -> Antigravity Omni -> ⋮ (top-right) -> Allow restricted settings**, then return to Accessibility and toggle it ON.
+   - *Tip if it says "This service is malfunctioning":* Toggle **Use Antigravity Omni Control Engine** **OFF**, wait 1 second, and toggle it back **ON**.
+2. Open **Settings -> Apps -> Antigravity Omni -> App battery usage** and choose **Unrestricted** (and turn **Manage app if unused** **OFF**) so Android never kills the bridge in the background.
 
-### Quick Tutorial
+#### Step C — Verify Your Connection in One Command
+Run this inside your VSCodroid terminal:
 
 ```bash
-# 1. Check installed Android Antigravity app & bridge channels
 .venv/bin/python tools/dual_antigravity_bridge.py status
-
-# 2. Send a persistent handoff to the 2-Way Bridge (:8790)
-.venv/bin/python tools/dual_antigravity_bridge.py handoff "Sync workstation status" --mode bridge
-
-# 3. Run a full live UI round-trip (launch -> inject prompt -> screenshot -> return to VSCodroid)
-.venv/bin/python tools/dual_antigravity_bridge.py roundtrip \
-  "Hello from VSCodroid Antigravity Workstation! Dual-Antigravity Bridge is LIVE on Android 15 aarch64." \
-  --out docs/images/dual_antigravity_live.jpg
 ```
 
-![Live Dual-Antigravity Round-Trip on Android 15 aarch64](docs/images/dual_antigravity_live.jpg)
+You should see:
+- `"installed": true` for `com.google.android.apps.antigravity`
+- `"online": true` and `"accessibilityConnected": true` for `phoneMcp` (`:8788`)
+- `"online": true` for `twoWayBridge` (`:8790`) and `workstationBridge` (`:8796`)
+
+#### Step D — Send Your First Persistent Cross-App Handoff (Works Even Offline)
+Every handoff is saved in your local 2-Way Bridge (`:8790`) + ACID SQLite database, so tasks survive app switches and screen-off:
+
+```bash
+# Send a structured handoff from VSCodroid to Android Antigravity
+.venv/bin/python tools/dual_antigravity_bridge.py handoff   "Workstation ready for remote builds, benchmarks, and mobile workflows."   --mode bridge
+
+# Read your recent handoff inbox anytime
+.venv/bin/python tools/dual_antigravity_bridge.py inbox --limit 10
+```
+
+#### Step E — Run a Live 1-Command UI Round-Trip (Launch -> Type -> Screenshot -> Return)
+Watch both Antigravity instances talk to each other automatically and return you right back to VSCodroid:
+
+```bash
+.venv/bin/python tools/dual_antigravity_bridge.py roundtrip   "Hello from VSCodroid Antigravity Workstation! Dual-Antigravity Bridge is LIVE on Android 15 aarch64."   --out docs/images/dual_antigravity_live.jpg
+```
+
+#### Step F — Pair Encrypted Remote Control From Anywhere (Wi-Fi / 5G)
+1. In **VSCodroid Antigravity**, open **Settings -> Environments -> Remote Control** and toggle **Enable Remote Control** ON.
+2. Open the **Google Antigravity** app on Android and scan the QR code — or open an official `https://antigravity.google/r/...` link directly via the bridge:
+
+```bash
+.venv/bin/python tools/dual_antigravity_bridge.py open-remote "https://antigravity.google/r/<your-session-id>"
+```
+
+#### Step G — Use It Directly Inside AI Agents via MCP
+`tools/antigravity-mcp/server.mjs` exposes the `dual_antigravity_bridge` tool on `antigravity-mobile-hub` with actions: `status`, `launch`, `return_home`, `handoff`, `inbox`, and `open_remote`. Any MCP-capable agent in your workspace can orchestrate both Antigravity instances natively.
+
+---
+
+### Quick Troubleshooting
+
+| Symptom | 10-Second Fix |
+| :--- | :--- |
+| `accessibilityConnected: false` or *"This service is malfunctioning"* | Toggle **Settings -> Accessibility -> Antigravity Omni Control Engine** OFF -> wait 1s -> ON, and set App Battery Usage to **Unrestricted**. |
+| `Failed to launch com.google.android.apps.antigravity` | Ensure Accessibility is connected (`status` shows `accessibilityConnected: true`). |
+| `Rejected URL` on `open-remote` | By design, `open-remote` only allows official `https://antigravity.google/r/...` or `/remote...` links. |
+
+### Security & Privacy Guarantee
+- **Zero Secrets in Code or Screenshots:** No API keys, OAuth cookies, bearer tokens, or personal emails are ever printed, logged, or committed.
+- **Strict Loopback & Domain Locking:** Local bridges bind to `127.0.0.1` only; remote pairing links are strictly validated against `https://antigravity.google/`.
+- **Automated Verification:** Unit-tested (`tests/test_dual_antigravity_bridge.py`) and verified with automated secret-leak scans before every push.
+
+---
+
+**Tags & Community:**
+`#GoogleAntigravity` `#DualAntigravity` `#Android15` `#MCP` `#ModelContextProtocol` `#AIAgents` `#MobileWorkstation` `#VSCodroid` `#ZeroRoot` `#EdgeAI` `#OpenSource` `#DeveloperTools` `#AndroidDev`
