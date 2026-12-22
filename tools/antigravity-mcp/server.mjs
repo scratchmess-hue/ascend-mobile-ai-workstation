@@ -33,6 +33,7 @@ const TMP_DIR = process.env.TMPDIR || '/data/user/0/com.vscodroid/cache/tmp';
 const BRIDGE_PORT = Number(process.env.ANTIGRAVITY_BRIDGE_PORT || 8790);
 const PC_BROWSER_PORT = Number(process.env.PC_BROWSER_PORT || 8792);
 const IDA_WORKBENCH_PORT = Number(process.env.IDA_WORKBENCH_PORT || 8794);
+const PYRAMIDE_BRIDGE_PORT = Number(process.env.PYRAMIDE_BRIDGE_PORT || 8795);
 const WORKSTATION_BRIDGE_PORT = Number(process.env.WORKSTATION_BRIDGE_PORT || 8796);
 const PHONE_MCP_URL = process.env.PHONE_MCP_URL || 'http://127.0.0.1:8788/mcp';
 
@@ -829,6 +830,55 @@ const TOOLS = [
       required: ['prompt'],
     },
   },
+  {
+    name: 'pyramide_bridge_control',
+    description:
+      'Control the permanent offline Pyramide <-> Antigravity bridge (127.0.0.1:8795 + /sdcard/PyramideBridge/) for Tensor, Quantum, OffSec/RE, and Offline AI.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['status', 'start', 'stop', 'launch_pyramide'],
+          description: 'Action to perform on the Pyramide bridge.',
+        },
+      },
+      required: ['action'],
+    },
+  },
+  {
+    name: 'dual_antigravity_bridge',
+    description:
+      'Connect and orchestrate the installed Google Antigravity Android app (com.google.android.apps.antigravity) with this VSCodroid Antigravity workstation via Phone-MCP (:8788), 2-Way Bridge (:8790), and official antigravity.google Remote Control links.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['status', 'launch', 'return_home', 'handoff', 'inbox', 'open_remote'],
+          description: 'Dual-Antigravity bridge action.',
+        },
+        prompt: {
+          type: 'string',
+          description: 'Task or message to hand off (for action="handoff").',
+        },
+        mode: {
+          type: 'string',
+          enum: ['bridge', 'ui'],
+          description: 'Handoff delivery mode (default "bridge").',
+        },
+        url: {
+          type: 'string',
+          description: 'Official https://antigravity.google/r/... Remote Control URL (for action="open_remote").',
+        },
+        limit: {
+          type: 'number',
+          description: 'Max messages to return (for action="inbox", default 10).',
+        },
+      },
+      required: ['action'],
+    },
+  },
 ];
 
 const RESOURCES = [
@@ -980,6 +1030,52 @@ async function executeTool(name, args = {}) {
       const cliArgs = [script, 'chat', String(args.prompt || ''), '--max-tokens', String(args.maxTokens || 256), '--json'];
       if (args.filePath) cliArgs.push('--file', String(args.filePath));
       const out = execFileSync(pyBin, cliArgs, { encoding: 'utf8', timeout: 300000 });
+      return JSON.parse(out);
+    }
+    case 'pyramide_bridge_control': {
+      const action = String(args.action || 'status');
+      if (action === 'launch_pyramide') {
+        return await callPhoneMcp({
+          method: 'tools/call',
+          params: { name: 'app_launch', arguments: { package_name: 'iiec.pyramide.python' } },
+        });
+      }
+      if (action === 'start') {
+        const pyBin = path.join(WORKSPACE, '.venv', 'bin', 'python');
+        const script = path.join(WORKSPACE, 'tools', 'pyramide_bridge.py');
+        const job = startBackgroundJob({
+          name: 'pyramide-bridge',
+          command: `${pyBin} ${script} serve`,
+        });
+        return { started: true, port: PYRAMIDE_BRIDGE_PORT, job };
+      }
+      if (action === 'stop') {
+        return stopBackgroundJob({ name: 'pyramide-bridge' });
+      }
+      const res = await httpRequestJson(`http://127.0.0.1:${PYRAMIDE_BRIDGE_PORT}/health`, { timeoutMs: 2500 });
+      return { online: res.ok, port: PYRAMIDE_BRIDGE_PORT, health: res.json || null, error: res.error || null };
+    }
+    case 'dual_antigravity_bridge': {
+      const pyBin = path.join(WORKSPACE, '.venv', 'bin', 'python');
+      const script = path.join(WORKSPACE, 'tools', 'dual_antigravity_bridge.py');
+      const action = String(args.action || 'status');
+      const cliArgs = [script];
+      if (action === 'status') {
+        cliArgs.push('status');
+      } else if (action === 'launch') {
+        cliArgs.push('launch');
+      } else if (action === 'return_home') {
+        cliArgs.push('return-home');
+      } else if (action === 'open_remote') {
+        cliArgs.push('open-remote', String(args.url || ''));
+      } else if (action === 'handoff') {
+        cliArgs.push('handoff', String(args.prompt || ''), '--mode', String(args.mode || 'bridge'));
+      } else if (action === 'inbox') {
+        cliArgs.push('inbox', '--limit', String(args.limit || 10));
+      } else {
+        throw new Error(`Unsupported dual_antigravity_bridge action: ${action}`);
+      }
+      const out = execFileSync(pyBin, cliArgs, { encoding: 'utf8', timeout: 15000 });
       return JSON.parse(out);
     }
     default:
