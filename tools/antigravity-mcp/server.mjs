@@ -855,8 +855,17 @@ const TOOLS = [
       properties: {
         action: {
           type: 'string',
-          enum: ['status', 'launch', 'launch_gemini', 'return_home', 'handoff', 'inbox', 'open_remote', 'offline_ask', 'linux_exec'],
-          description: 'Tri-Brain + Offline LLM + 3-Linux bridge action.',
+          enum: ['status', 'launch', 'launch_gemini', 'return_home', 'handoff', 'inbox', 'open_remote', 'offline_ask', 'linux_exec', 'omni_inbound', 'capture_reply'],
+          description: 'Bidirectional Tri-Brain + Offline LLM + 3-Linux Omni Relay action.',
+        },
+        sender: {
+          type: 'string',
+          description: 'Origin brain for action="omni_inbound" (e.g. "mobile-gemini", "android-antigravity", "offline-llm").',
+        },
+        brain: {
+          type: 'string',
+          enum: ['antigravity', 'gemini'],
+          description: 'Target brain to capture latest reply from (for action="capture_reply").',
         },
         prompt: {
           type: 'string',
@@ -1087,6 +1096,22 @@ async function executeTool(name, args = {}) {
         cliArgs.push('offline-ask', String(args.prompt || ''));
       } else if (action === 'linux_exec') {
         cliArgs.push('linux-exec', '--env', String(args.env || 'fhs'), String(args.command || ''));
+      } else if (action === 'omni_inbound') {
+        const relayScript = path.join(WORKSPACE, 'tools', 'omni_relay.py');
+        const out = execFileSync(
+          pyBin,
+          [relayScript, 'inbound', '--sender', String(args.sender || 'external-brain'), String(args.prompt || args.command || '')],
+          { encoding: 'utf8', timeout: 60000 }
+        );
+        return JSON.parse(out);
+      } else if (action === 'capture_reply') {
+        const relayScript = path.join(WORKSPACE, 'tools', 'omni_relay.py');
+        const out = execFileSync(
+          pyBin,
+          [relayScript, 'capture-reply', '--brain', String(args.brain || 'antigravity')],
+          { encoding: 'utf8', timeout: 20000 }
+        );
+        return JSON.parse(out);
       } else {
         throw new Error(`Unsupported dual_antigravity_bridge action: ${action}`);
       }

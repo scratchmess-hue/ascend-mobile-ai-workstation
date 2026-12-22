@@ -199,6 +199,21 @@ Enable **Settings -> Environments -> Remote Control** in VSCodroid Antigravity a
 
 ---
 
+#### Step G — True Bidirectional Omni Relay (External Brains -> VSCodroid Workspace)
+Every external brain (Android Antigravity, Mobile Gemini, or Offline LLM) can now talk **back** into this workspace via `tools/omni_relay.py` (or MCP `omni_inbound` / `capture_reply`) using safe `@ws` directives:
+
+```bash
+# Execute an inbound command sent by Mobile Gemini, Android Antigravity, or Offline LLM
+.venv/bin/python tools/omni_relay.py inbound --sender mobile-gemini "@ws linux fhs uname -srm"
+.venv/bin/python tools/omni_relay.py inbound --sender android-antigravity "@ws pytest tests/test_omni_relay.py"
+.venv/bin/python tools/omni_relay.py inbound --sender offline-llm "@ws read README.md"
+
+# Pull the latest visible reply from Android Antigravity or Mobile Gemini back into the workspace
+.venv/bin/python tools/omni_relay.py capture-reply --brain antigravity
+.venv/bin/python tools/omni_relay.py log --limit 10
+```
+*(Strict path confinement blocks `..` traversal, `.env`, keystores, tokens, and private keys automatically.)*
+
 ### Security & Privacy Guarantee
 - **Zero Secrets in Code or Screenshots:** No API keys, OAuth cookies, bearer tokens, or personal emails are ever printed, logged, or committed.
 - **Strict Loopback & Domain Locking:** Local bridges bind to `127.0.0.1` only; `open-remote` strictly validates `https://antigravity.google/`.
