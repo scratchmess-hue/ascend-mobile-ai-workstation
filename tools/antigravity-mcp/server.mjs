@@ -855,12 +855,21 @@ const TOOLS = [
       properties: {
         action: {
           type: 'string',
-          enum: ['status', 'launch', 'return_home', 'handoff', 'inbox', 'open_remote'],
-          description: 'Dual-Antigravity bridge action.',
+          enum: ['status', 'launch', 'launch_gemini', 'return_home', 'handoff', 'inbox', 'open_remote', 'offline_ask', 'linux_exec'],
+          description: 'Tri-Brain + Offline LLM + 3-Linux bridge action.',
         },
         prompt: {
           type: 'string',
-          description: 'Task or message to hand off (for action="handoff").',
+          description: 'Task or message to hand off (for action="handoff" or "offline_ask").',
+        },
+        env: {
+          type: 'string',
+          enum: ['fhs', 'ubuntu', 'kali'],
+          description: 'Target Linux environment (for action="linux_exec", default "fhs").',
+        },
+        command: {
+          type: 'string',
+          description: 'Shell command to run inside the selected Linux environment (for action="linux_exec").',
         },
         mode: {
           type: 'string',
@@ -1064,6 +1073,8 @@ async function executeTool(name, args = {}) {
         cliArgs.push('status');
       } else if (action === 'launch') {
         cliArgs.push('launch');
+      } else if (action === 'launch_gemini') {
+        cliArgs.push('launch-gemini');
       } else if (action === 'return_home') {
         cliArgs.push('return-home');
       } else if (action === 'open_remote') {
@@ -1072,6 +1083,10 @@ async function executeTool(name, args = {}) {
         cliArgs.push('handoff', String(args.prompt || ''), '--mode', String(args.mode || 'bridge'));
       } else if (action === 'inbox') {
         cliArgs.push('inbox', '--limit', String(args.limit || 10));
+      } else if (action === 'offline_ask') {
+        cliArgs.push('offline-ask', String(args.prompt || ''));
+      } else if (action === 'linux_exec') {
+        cliArgs.push('linux-exec', '--env', String(args.env || 'fhs'), String(args.command || ''));
       } else {
         throw new Error(`Unsupported dual_antigravity_bridge action: ${action}`);
       }

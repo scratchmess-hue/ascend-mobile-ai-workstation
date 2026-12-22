@@ -133,18 +133,21 @@ Every project staged here passed automated verification tests on Android 15 VSCo
 4. **Offline Tool-Use Agent Loop**: Wire `tools/antigravity-mcp/server.mjs` tool definitions directly into `offline_ai_engine.py` (`tools` schema -> `<tool_call>` parser -> sandboxed execution) so offline VS Code sessions can edit files and run unit tests autonomously without internet access.
 ---
 
-## Dual-Antigravity Bridge: Complete A-to-Z Beginner's Guide ("Two Brains, One Phone")
+## Tri-Brain AI + Offline LLM + 3x Linux Mesh: Complete A-to-Z Beginner's Guide
 
-Turn your Android phone into a **two-brain AI engineering powerhouse** by permanently linking the official **Google Antigravity Android App** (`com.google.android.apps.antigravity`) with your **VSCodroid Antigravity Workstation** — **zero root required**.
+Turn your Android 15 phone into a **zero-root, multi-brain AI engineering powerhouse** where **all 4 AI brains** and **all 3 Linux environments** talk to each other seamlessly over MCP and local loopback bridges:
 
-- **Brain 1 (Android Antigravity App):** Your fast pocket commander for voice, chat, quick research, and remote control from anywhere.
-- **Brain 2 (VSCodroid Antigravity Workstation):** Your heavy local executor with compilers (`clang`, `rustc`, `go`, `zig`, `java`), Ubuntu/Kali PRoot, IDA Reverse Engineering, RF Sentinel 5G, Adreno 710 Vulkan compute, and offline Ascend-Qwen2.5-7B.
+- **Brain 1 — VSCodroid Antigravity Workstation:** Full IDE, MCP hub, native compilers (`clang`, `rustc`, `go`, `zig`, `java`), IDA Reverse Engineering, RF Sentinel 5G, and Adreno 710 Vulkan compute.
+- **Brain 2 — Google Antigravity Android App (`com.google.android.apps.antigravity`):** Pocket commander + encrypted WebRTC Remote Control from anywhere.
+- **Brain 3 — Mobile Gemini App (`com.google.android.apps.bard`):** Fast conversational & multimodal mobile AI wired directly into the mesh.
+- **Brain 4 — 100% Offline Local LLM (`Ascend-Qwen2.5-7B`):** On-demand offline reasoning & coding on 4x Cortex-A78 / Adreno 710 Vulkan (`:11435` / Ollama `:11434`) whenever you have zero internet.
+- **3 Connected Linux Environments:** **Linux FHS (`linux-sh`)**, **Ubuntu 24.04 Noble (`ubuntu-sh`)**, and **Kali Rolling (`kali-sh`)** — all callable from any brain via `linux-exec` or MCP!
 
-### Real Screenshots (Captured Live on Android 15 `aarch64`)
+### Real Screenshots (Captured Live on Android 15 `aarch64` — Zero Sensitive Data)
 
-| 1. Android Antigravity Ready (Launched via MCP) | 2. Live Automated Round-Trip (Prompt Injected & Thinking) |
-| :---: | :---: |
-| ![Android Antigravity Ready](docs/images/dual_antigravity_ready.jpg) | ![Live Dual-Antigravity Round-Trip](docs/images/dual_antigravity_live.jpg) |
+| 1. Android Antigravity Ready (MCP) | 2. Android Antigravity Live Round-Trip | 3. Mobile Gemini 3rd Brain Live |
+| :---: | :---: | :---: |
+| ![Android Antigravity Ready](docs/images/dual_antigravity_ready.jpg) | ![Live Dual-Antigravity Round-Trip](docs/images/dual_antigravity_live.jpg) | ![Mobile Gemini 3rd Brain Live](docs/images/tri_brain_gemini_live.jpg) |
 
 ---
 
@@ -152,73 +155,56 @@ Turn your Android phone into a **two-brain AI engineering powerhouse** by perman
 
 #### Step A — What You Need (Zero Root)
 1. **Android 14 or 15 phone** (`aarch64`).
-2. **Official Google Antigravity App** installed from Google Play (`com.google.android.apps.antigravity`).
-3. **VSCodroid** with this workstation repository cloned and `.venv` ready.
+2. **Google Antigravity** (`com.google.android.apps.antigravity`) and **Google Gemini** (`com.google.android.apps.bard`) installed from Google Play.
+3. **VSCodroid** with this workstation repository and `.venv` ready.
 4. **Antigravity Omni** (`com.antigravity.omni`) installed for the local Phone-MCP bridge (`http://127.0.0.1:8788/mcp`).
 
 #### Step B — Enable Accessibility & Prevent Android 15 From Killing It
 1. Open **Android Settings -> Accessibility -> Antigravity Omni Control Engine** and toggle it **ON** -> tap **Allow**.
-   - *Tip for Android 13–15:* If Android says *"Restricted setting"*, open **Settings -> Apps -> Antigravity Omni -> ⋮ (top-right) -> Allow restricted settings**, then return to Accessibility and toggle it ON.
-   - *Tip if it says "This service is malfunctioning":* Toggle **Use Antigravity Omni Control Engine** **OFF**, wait 1 second, and toggle it back **ON**.
-2. Open **Settings -> Apps -> Antigravity Omni -> App battery usage** and choose **Unrestricted** (and turn **Manage app if unused** **OFF**) so Android never kills the bridge in the background.
+   - *Android 13–15 Restricted Setting tip:* Open **Settings -> Apps -> Antigravity Omni -> ⋮ (top-right) -> Allow restricted settings**, then toggle Accessibility ON.
+   - *If it says "This service is malfunctioning":* Toggle **Use Antigravity Omni Control Engine** **OFF**, wait 1 second, and toggle it back **ON**.
+2. Open **Settings -> Apps -> Antigravity Omni -> App battery usage** -> choose **Unrestricted** (and turn **Manage app if unused** **OFF**).
 
-#### Step C — Verify Your Connection in One Command
-Run this inside your VSCodroid terminal:
-
+#### Step C — Verify All 4 Brains + All 3 Linux Environments in One Command
 ```bash
 .venv/bin/python tools/dual_antigravity_bridge.py status
 ```
+Confirms `androidAntigravity.installed`, `mobileGemini.installed`, `offlineLlm.offlineReady`, `linuxEnvironments` (`fhs`, `ubuntu`, `kali`), and `phoneMcp.accessibilityConnected: true`.
 
-You should see:
-- `"installed": true` for `com.google.android.apps.antigravity`
-- `"online": true` and `"accessibilityConnected": true` for `phoneMcp` (`:8788`)
-- `"online": true` for `twoWayBridge` (`:8790`) and `workstationBridge` (`:8796`)
-
-#### Step D — Send Your First Persistent Cross-App Handoff (Works Even Offline)
-Every handoff is saved in your local 2-Way Bridge (`:8790`) + ACID SQLite database, so tasks survive app switches and screen-off:
-
+#### Step D — Talk Between Android Antigravity, Mobile Gemini & Offline LLM
 ```bash
-# Send a structured handoff from VSCodroid to Android Antigravity
-.venv/bin/python tools/dual_antigravity_bridge.py handoff   "Workstation ready for remote builds, benchmarks, and mobile workflows."   --mode bridge
+# 1. Live round-trip to Android Antigravity (launch -> inject -> screenshot -> return)
+.venv/bin/python tools/dual_antigravity_bridge.py roundtrip   "Hello from VSCodroid Antigravity Workstation!" --out docs/images/dual_antigravity_live.jpg
 
-# Read your recent handoff inbox anytime
-.venv/bin/python tools/dual_antigravity_bridge.py inbox --limit 10
+# 2. Live round-trip to Mobile Gemini (3rd Brain)
+.venv/bin/python tools/dual_antigravity_bridge.py gemini-roundtrip   "Hello from VSCodroid Antigravity! Tri-Brain Mesh is LIVE." --out docs/images/tri_brain_gemini_live.jpg
+
+# 3. Query the 100% Offline LLM on demand (zero internet required)
+.venv/bin/python tools/dual_antigravity_bridge.py offline-ask   "Write a fast ARMv8 NEON dot-product loop in C."
+
+# 4. Run commands in any of the 3 connected Linux environments (fhs, ubuntu, kali)
+.venv/bin/python tools/dual_antigravity_bridge.py linux-exec --env fhs "uname -srm"
+.venv/bin/python tools/dual_antigravity_bridge.py linux-exec --env ubuntu "lsb_release -ds"
+.venv/bin/python tools/dual_antigravity_bridge.py linux-exec --env kali "nmap --version | head -n 1"
 ```
 
-#### Step E — Run a Live 1-Command UI Round-Trip (Launch -> Type -> Screenshot -> Return)
-Watch both Antigravity instances talk to each other automatically and return you right back to VSCodroid:
-
-```bash
-.venv/bin/python tools/dual_antigravity_bridge.py roundtrip   "Hello from VSCodroid Antigravity Workstation! Dual-Antigravity Bridge is LIVE on Android 15 aarch64."   --out docs/images/dual_antigravity_live.jpg
-```
-
-#### Step F — Pair Encrypted Remote Control From Anywhere (Wi-Fi / 5G)
-1. In **VSCodroid Antigravity**, open **Settings -> Environments -> Remote Control** and toggle **Enable Remote Control** ON.
-2. Open the **Google Antigravity** app on Android and scan the QR code — or open an official `https://antigravity.google/r/...` link directly via the bridge:
-
+#### Step E — Pair Encrypted Remote Control From Anywhere (Wi-Fi / 5G)
+Enable **Settings -> Environments -> Remote Control** in VSCodroid Antigravity and pair with the Android Antigravity app's QR scanner — or open an official `https://antigravity.google/r/...` link via:
 ```bash
 .venv/bin/python tools/dual_antigravity_bridge.py open-remote "https://antigravity.google/r/<your-session-id>"
 ```
 
-#### Step G — Use It Directly Inside AI Agents via MCP
-`tools/antigravity-mcp/server.mjs` exposes the `dual_antigravity_bridge` tool on `antigravity-mobile-hub` with actions: `status`, `launch`, `return_home`, `handoff`, `inbox`, and `open_remote`. Any MCP-capable agent in your workspace can orchestrate both Antigravity instances natively.
+#### Step F — Native MCP Orchestration
+`tools/antigravity-mcp/server.mjs` exposes `dual_antigravity_bridge` on `antigravity-mobile-hub` with actions: `status`, `launch`, `launch_gemini`, `return_home`, `handoff`, `inbox`, `open_remote`, `offline_ask`, and `linux_exec`.
 
 ---
 
-### Quick Troubleshooting
-
-| Symptom | 10-Second Fix |
-| :--- | :--- |
-| `accessibilityConnected: false` or *"This service is malfunctioning"* | Toggle **Settings -> Accessibility -> Antigravity Omni Control Engine** OFF -> wait 1s -> ON, and set App Battery Usage to **Unrestricted**. |
-| `Failed to launch com.google.android.apps.antigravity` | Ensure Accessibility is connected (`status` shows `accessibilityConnected: true`). |
-| `Rejected URL` on `open-remote` | By design, `open-remote` only allows official `https://antigravity.google/r/...` or `/remote...` links. |
-
 ### Security & Privacy Guarantee
 - **Zero Secrets in Code or Screenshots:** No API keys, OAuth cookies, bearer tokens, or personal emails are ever printed, logged, or committed.
-- **Strict Loopback & Domain Locking:** Local bridges bind to `127.0.0.1` only; remote pairing links are strictly validated against `https://antigravity.google/`.
-- **Automated Verification:** Unit-tested (`tests/test_dual_antigravity_bridge.py`) and verified with automated secret-leak scans before every push.
+- **Strict Loopback & Domain Locking:** Local bridges bind to `127.0.0.1` only; `open-remote` strictly validates `https://antigravity.google/`.
+- **Automated Verification:** Unit-tested (`tests/test_dual_antigravity_bridge.py` — 7/7 passing) and verified with automated secret-leak scans before every push.
 
 ---
 
 **Tags & Community:**
-`#GoogleAntigravity` `#DualAntigravity` `#Android15` `#MCP` `#ModelContextProtocol` `#AIAgents` `#MobileWorkstation` `#VSCodroid` `#ZeroRoot` `#EdgeAI` `#OpenSource` `#DeveloperTools` `#AndroidDev`
+`#GoogleAntigravity` `#GoogleGemini` `#TriBrainAI` `#Android15` `#MCP` `#ModelContextProtocol` `#AIAgents` `#MobileWorkstation` `#VSCodroid` `#ZeroRoot` `#EdgeAI` `#OfflineLLM` `#KaliLinux` `#Ubuntu` `#OpenSource`

@@ -18,6 +18,8 @@ import argparse
 import base64
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -28,7 +30,14 @@ from pathlib import Path
 from typing import Any
 
 ANDROID_ANTIGRAVITY_PKG = "com.google.android.apps.antigravity"
+MOBILE_GEMINI_PKG = "com.google.android.apps.bard"
 VSCODROID_PKG = "com.vscodroid"
+WORKSPACE = Path(os.environ.get("WORKSPACE", "/data/user/0/com.vscodroid/files/projects"))
+LINUX_ENV_BINS = {
+    "fhs": "linux-sh",
+    "ubuntu": "ubuntu-sh",
+    "kali": "kali-sh",
+}
 PHONE_MCP_URL = os.environ.get("PHONE_MCP_URL", "http://127.0.0.1:8788/mcp")
 BRIDGE_URL = os.environ.get("ANTIGRAVITY_BRIDGE_URL", "http://127.0.0.1:8790")
 WS_BRIDGE_URL = os.environ.get("WORKSTATION_BRIDGE_URL", "http://127.0.0.1:8796")
@@ -150,6 +159,63 @@ def detect_android_antigravity() -> dict[str, Any]:
     }
 
 
+def detect_mobile_gemini() -> dict[str, Any]:
+    rpc = phone_mcp_rpc(
+        "tools/call",
+        {"name": "app_list_installed", "arguments": {"query": "gemini"}},
+    )
+    parsed = _extract_mcp_text(rpc)
+    apps: list[dict[str, Any]] = []
+    if isinstance(parsed, list):
+        apps = parsed
+    elif isinstance(parsed, dict) and isinstance(parsed.get("apps"), list):
+        apps = parsed["apps"]
+
+    gemini = next(
+        (a for a in apps if a.get("packageName") == MOBILE_GEMINI_PKG),
+        None,
+    )
+    return {
+        "installed": gemini is not None,
+        "packageName": MOBILE_GEMINI_PKG,
+        "versionName": gemini.get("versionName") if gemini else None,
+        "label": gemini.get("label") if gemini else None,
+    }
+
+
+def detect_linux_envs() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, binary in LINUX_ENV_BINS.items():
+        resolved = shutil.which(binary)
+        out[key] = {"binary": binary, "available": resolved is not None, "path": resolved}
+    return out
+
+
+def detect_offline_llm() -> dict[str, Any]:
+    script = WORKSPACE / "tools" / "offline_ai_engine.py"
+    py_bin = WORKSPACE / ".venv" / "bin" / "python"
+    if not script.exists() or not py_bin.exists():
+        return {"offlineReady": False, "reason": "offline_ai_engine_missing"}
+    try:
+        proc = subprocess.run(
+            [str(py_bin), str(script), "status"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            check=False,
+        )
+        if proc.returncode == 0:
+            data = json.loads(proc.stdout)
+            return {
+                "offlineReady": bool(data.get("offlineReady")),
+                "vulkan": (data.get("vulkan") or {}).get("device"),
+                "models": [m.get("name") for m in (data.get("models") or [])],
+            }
+    except Exception as exc:
+        return {"offlineReady": False, "error": str(exc)}
+    return {"offlineReady": False}
+
+
 def validate_remote_control_url(url: str) -> tuple[bool, str]:
     try:
         parsed = urllib.parse.urlparse(url.strip())
@@ -174,6 +240,14 @@ def get_status() -> dict[str, Any]:
         "label": None,
         "relatedApps": [],
     }
+    mobile_gemini = detect_mobile_gemini() if phone_health.get("ok") else {
+        "installed": False,
+        "packageName": MOBILE_GEMINI_PKG,
+        "versionName": None,
+        "label": None,
+    }
+    linux_envs = detect_linux_envs()
+    offline_llm = detect_offline_llm()
     bridge_health = _http_json(f"{BRIDGE_URL}/api/health", timeout=2.0)
     ws_health = _http_json(f"{WS_BRIDGE_URL}/health", timeout=2.0)
 
@@ -202,6 +276,9 @@ def get_status() -> dict[str, Any]:
         "ok": True,
         "timestamp": _utc_now(),
         "androidAntigravity": android_app,
+        "mobileGemini": mobile_gemini,
+        "offlineLlm": offline_llm,
+        "linuxEnvironments": linux_envs,
         "channels": {
             "phoneMcp": {
                 "url": PHONE_MCP_URL,
@@ -230,6 +307,133 @@ def launch_android_antigravity() -> dict[str, Any]:
         {"name": "app_launch", "arguments": {"package": ANDROID_ANTIGRAVITY_PKG}},
     )
     return {"ok": bool(rpc.get("ok")), "package": ANDROID_ANTIGRAVITY_PKG, "result": _extract_mcp_text(rpc)}
+
+
+def launch_mobile_gemini() -> dict[str, Any]:
+    rpc = phone_mcp_rpc(
+        "tools/call",
+        {"name": "app_launch", "arguments": {"package": MOBILE_GEMINI_PKG}},
+    )
+    return {"ok": bool(rpc.get("ok")), "package": MOBILE_GEMINI_PKG, "result": _extract_mcp_text(rpc)}
+
+
+def run_gemini_roundtrip(
+    prompt: str,
+    *,
+    screenshot_out: str | None = None,
+    wait_seconds: float = 3.5,
+    return_home: bool = True,
+) -> dict[str, Any]:
+    """Tri-Brain UI round-trip to Mobile Gemini (com.google.android.apps.bard)."""
+    handoff_res = send_handoff(prompt, mode="bridge", return_home=False)
+    if not handoff_res.get("ok"):
+        return handoff_res
+
+    health = get_phone_mcp_health()
+    if not bool((health.get("data") or {}).get("accessibilityConnected")):
+        return {
+            "ok": False,
+            "error": "accessibility_disconnected",
+            "handoff": handoff_res.get("handoff"),
+            "hint": "Enable Antigravity Omni Control Engine in Android Accessibility Settings.",
+        }
+
+    launch_res = launch_mobile_gemini()
+    time.sleep(2.0)
+
+    type_rpc = phone_mcp_rpc(
+        "tools/call",
+        {
+            "name": "ui_type",
+            "arguments": {
+                "query": "Ask Gemini",
+                "text": prompt.strip(),
+                "send_query": "Send",
+            },
+        },
+        timeout=8.0,
+    )
+    time.sleep(max(0.5, wait_seconds))
+
+    saved_path = None
+    if screenshot_out:
+        obs_rpc = phone_mcp_rpc(
+            "tools/call",
+            {"name": "ui_observe_tree_and_frame", "arguments": {"include_frame": "true"}},
+            timeout=10.0,
+        )
+        content = ((obs_rpc.get("data") or {}).get("result") or {}).get("content") or []
+        for item in content:
+            if item.get("type") == "image" and item.get("data"):
+                out_path = Path(screenshot_out)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(base64.b64decode(item["data"]))
+                saved_path = str(out_path)
+                break
+
+    ret_res = return_to_vscodroid() if return_home else None
+    return {
+        "ok": True,
+        "target": MOBILE_GEMINI_PKG,
+        "handoff": handoff_res.get("handoff"),
+        "launch": launch_res,
+        "typed": _extract_mcp_text(type_rpc),
+        "screenshotPath": saved_path,
+        "returnVscodroid": ret_res,
+    }
+
+
+def ask_offline_llm(prompt: str, max_tokens: int = 128) -> dict[str, Any]:
+    """Query the local 100% offline Ascend-Qwen2.5-7B LLM and persist to 2-Way Bridge."""
+    clean = prompt.strip()
+    if not clean:
+        return {"ok": False, "error": "empty_prompt"}
+    script = WORKSPACE / "tools" / "offline_ai_engine.py"
+    py_bin = WORKSPACE / ".venv" / "bin" / "python"
+    if not script.exists() or not py_bin.exists():
+        return {"ok": False, "error": "offline_ai_engine_missing"}
+    proc = subprocess.run(
+        [str(py_bin), str(script), "chat", clean, "--max-tokens", str(max_tokens), "--json"],
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return {"ok": False, "error": (proc.stderr or proc.stdout)[:400]}
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        data = {"raw": proc.stdout.strip()}
+    send_handoff(f"[Offline LLM] {clean[:120]}", mode="bridge", return_home=False)
+    return {"ok": True, "offlineLlm": data}
+
+
+def exec_linux_env(env_name: str, command: str, timeout: int = 30) -> dict[str, Any]:
+    """Execute a command inside one of the 3 connected Linux environments (fhs, ubuntu, kali)."""
+    if env_name not in LINUX_ENV_BINS:
+        return {"ok": False, "error": f"invalid_env: {env_name}. Choose from {list(LINUX_ENV_BINS)}"}
+    clean_cmd = command.strip()
+    if not clean_cmd:
+        return {"ok": False, "error": "empty_command"}
+    binary = shutil.which(LINUX_ENV_BINS[env_name])
+    if not binary:
+        return {"ok": False, "error": f"binary_not_found: {LINUX_ENV_BINS[env_name]}"}
+    proc = subprocess.run(
+        [binary, "-c", clean_cmd],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    return {
+        "ok": proc.returncode == 0,
+        "env": env_name,
+        "binary": LINUX_ENV_BINS[env_name],
+        "exitCode": proc.returncode,
+        "stdout": proc.stdout[:4000],
+        "stderr": proc.stderr[:2000],
+    }
 
 
 def return_to_vscodroid() -> dict[str, Any]:
@@ -381,8 +585,9 @@ def main(argv: list[str] | None = None) -> int:
         description="Permanent Dual-Antigravity Bridge between VSCodroid Antigravity and Android Antigravity App.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("status", help="Inspect Android Antigravity app & dual-bridge connectivity")
+    sub.add_parser("status", help="Inspect Tri-Brain (Android Antigravity, Mobile Gemini, Offline LLM) & 3 Linux envs")
     sub.add_parser("launch", help="Launch official Google Antigravity Android app")
+    sub.add_parser("launch-gemini", help="Launch official Mobile Gemini Android app")
     sub.add_parser("return-home", help="Return foreground focus to VSCodroid")
 
     p_open = sub.add_parser("open-remote", help="Open official https://antigravity.google/r/... pairing link")
@@ -402,12 +607,28 @@ def main(argv: list[str] | None = None) -> int:
     p_rt.add_argument("--wait", type=float, default=3.5, help="Seconds to wait before screenshot")
     p_rt.add_argument("--no-return", action="store_true", help="Stay in Android Antigravity after roundtrip")
 
+    p_grt = sub.add_parser("gemini-roundtrip", help="Launch Mobile Gemini, inject prompt, capture screenshot, return")
+    p_grt.add_argument("prompt", help="Prompt to send to Mobile Gemini")
+    p_grt.add_argument("--out", default=None, help="Optional path to save live screenshot")
+    p_grt.add_argument("--wait", type=float, default=3.5, help="Seconds to wait before screenshot")
+    p_grt.add_argument("--no-return", action="store_true", help="Stay in Mobile Gemini after roundtrip")
+
+    p_off = sub.add_parser("offline-ask", help="Query local fully offline Ascend-Qwen2.5-7B LLM")
+    p_off.add_argument("prompt", help="Prompt for the offline LLM")
+    p_off.add_argument("--max-tokens", type=int, default=128)
+
+    p_lin = sub.add_parser("linux-exec", help="Run a command in one of the 3 Linux environments (fhs, ubuntu, kali)")
+    p_lin.add_argument("--env", choices=["fhs", "ubuntu", "kali"], default="fhs")
+    p_lin.add_argument("command", help="Shell command to run inside the selected Linux environment")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "status":
         out = get_status()
     elif args.cmd == "launch":
         out = launch_android_antigravity()
+    elif args.cmd == "launch-gemini":
+        out = launch_mobile_gemini()
     elif args.cmd == "return-home":
         out = return_to_vscodroid()
     elif args.cmd == "open-remote":
@@ -418,6 +639,12 @@ def main(argv: list[str] | None = None) -> int:
         out = read_inbox(limit=args.limit)
     elif args.cmd == "roundtrip":
         out = run_ui_roundtrip(args.prompt, screenshot_out=args.out, wait_seconds=args.wait, return_home=not args.no_return)
+    elif args.cmd == "gemini-roundtrip":
+        out = run_gemini_roundtrip(args.prompt, screenshot_out=args.out, wait_seconds=args.wait, return_home=not args.no_return)
+    elif args.cmd == "offline-ask":
+        out = ask_offline_llm(args.prompt, max_tokens=args.max_tokens)
+    elif args.cmd == "linux-exec":
+        out = exec_linux_env(args.env, args.command)
     else:
         out = {"ok": False, "error": f"unknown_command: {args.cmd}"}
 

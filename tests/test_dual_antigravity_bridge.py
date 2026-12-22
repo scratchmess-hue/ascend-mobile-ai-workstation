@@ -33,3 +33,24 @@ def test_send_handoff_rejects_empty_prompt():
     res = dab.send_handoff("   ")
     assert res["ok"] is False
     assert res["error"] == "empty_prompt"
+
+
+def test_exec_linux_env_validates_env_and_command():
+    res = dab.exec_linux_env("invalid", "uname -a")
+    assert res["ok"] is False
+    assert "invalid_env" in res["error"]
+
+    res2 = dab.exec_linux_env("fhs", "   ")
+    assert res2["ok"] is False
+    assert res2["error"] == "empty_command"
+
+
+def test_ask_offline_llm_rejects_empty_prompt():
+    res = dab.ask_offline_llm("  ")
+    assert res["ok"] is False
+    assert res["error"] == "empty_prompt"
+
+
+def test_detect_linux_envs_keys():
+    envs = dab.detect_linux_envs()
+    assert set(envs.keys()) == {"fhs", "ubuntu", "kali"}
